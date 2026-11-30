@@ -23,6 +23,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyServic
 import java.time.LocalDate;
 import java.util.Set;
 
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.SCOTTISH_PARTNERSHIP_TYPES;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.WELSH_NAME_ENDINGS;
 
 @Component
@@ -85,10 +86,11 @@ public class LimitedPartnershipValidator {
 
     private void validateJurisdiction(PartnershipDto partnershipDto, FilingMode filingMode, BindingResult bindingResult) {
         if (FilingMode.REGISTRATION.equals(filingMode)
+                && !SCOTTISH_PARTNERSHIP_TYPES.contains(partnershipDto.getData().getPartnershipType())
                 && partnershipDto.getData().getJurisdiction() != null
                 && !partnershipDto.getData().getJurisdiction().equals(Jurisdiction.ENGLAND_AND_WALES.getApiKey())
                 && WELSH_NAME_ENDINGS.contains(partnershipDto.getData().getNameEnding())) {
-            addError("data.jurisdiction", "Welsh name endings can only be used by England and Wales partnerships", bindingResult);
+            addError("data.jurisdiction", "Northern Ireland partnerships cannot use a Welsh name ending. Change the name ending or select a different jurisdiction.", bindingResult);
         }
     }
 

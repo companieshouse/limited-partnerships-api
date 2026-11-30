@@ -67,8 +67,10 @@ public class LimitedPartnershipValidationStatus {
 		if (FilingMode.REGISTRATION.equals(filingMode)) {
 			if (dataDto.getNameEnding() == null) {
 				errorsList.add(validationStatus.createValidationStatusError("Name ending is required", "data.nameEnding"));
-			} else if (WELSH_NAME_ENDINGS.contains(dataDto.getNameEnding()) && !Jurisdiction.ENGLAND_AND_WALES.getApiKey().equals(dataDto.getJurisdiction())) {
-				errorsList.add(validationStatus.createValidationStatusError("Welsh name endings can only be used by England and Wales partnerships",
+			} else if (WELSH_NAME_ENDINGS.contains(dataDto.getNameEnding())
+					&& !SCOTTISH_PARTNERSHIP_TYPES.contains(partnershipDto.getData().getPartnershipType())
+					&& !Jurisdiction.ENGLAND_AND_WALES.getApiKey().equals(dataDto.getJurisdiction())) {
+				errorsList.add(validationStatus.createValidationStatusError("Northern Ireland partnerships cannot use a Welsh name ending. Change the name ending or select a different jurisdiction.",
 						"data.jurisdiction"));
 			}
 		} else {
