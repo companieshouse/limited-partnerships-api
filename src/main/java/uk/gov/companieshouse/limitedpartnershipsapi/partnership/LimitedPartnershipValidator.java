@@ -15,12 +15,16 @@ import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
 import uk.gov.companieshouse.limitedpartnershipsapi.limitedpartner.dto.LimitedPartnerDataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.DataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Jurisdiction;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipType;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 
 import java.time.LocalDate;
 import java.util.Set;
+
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.SCOTTISH_PARTNERSHIP_TYPES;
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.WELSH_NAME_ENDINGS;
 
 @Component
 public class LimitedPartnershipValidator {
@@ -59,6 +63,7 @@ public class LimitedPartnershipValidator {
         FilingMode filingMode = FilingMode.fromDescription(transaction.getFilingMode());
         validateTerm(partnershipDto, filingMode, bindingResult);
         validateSicCodes(partnershipDto, filingMode, bindingResult);
+        validateJurisdiction(partnershipDto, filingMode, bindingResult);
 
         validateDateOfUpdate(transaction, partnershipDto, bindingResult);
 
@@ -76,6 +81,16 @@ public class LimitedPartnershipValidator {
             if (dateEffectiveFrom.isBefore(companyProfileApi.getDateOfCreation())) {
                 addError("data.dateOfUpdate", "Limited partnership date of update cannot be before the incorporation date", bindingResult);
             }
+        }
+    }
+
+    private void validateJurisdiction(PartnershipDto partnershipDto, FilingMode filingMode, BindingResult bindingResult) {
+        if (FilingMode.REGISTRATION.equals(filingMode)
+                && !SCOTTISH_PARTNERSHIP_TYPES.contains(partnershipDto.getData().getPartnershipType())
+                && partnershipDto.getData().getJurisdiction() != null
+                && partnershipDto.getData().getJurisdiction().equals(Jurisdiction.NORTHERN_IRELAND.getApiKey())
+                && WELSH_NAME_ENDINGS.contains(partnershipDto.getData().getNameEnding())) {
+            addError("data.jurisdiction", "Northern Ireland partnerships cannot use a Welsh name ending. Change the name ending or select a different jurisdiction.", bindingResult);
         }
     }
 
