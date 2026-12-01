@@ -88,7 +88,7 @@ public class LimitedPartnershipValidator {
         if (FilingMode.REGISTRATION.equals(filingMode)
                 && !SCOTTISH_PARTNERSHIP_TYPES.contains(partnershipDto.getData().getPartnershipType())
                 && partnershipDto.getData().getJurisdiction() != null
-                && !partnershipDto.getData().getJurisdiction().equals(Jurisdiction.ENGLAND_AND_WALES.getApiKey())
+                && partnershipDto.getData().getJurisdiction().equals(Jurisdiction.NORTHERN_IRELAND.getApiKey())
                 && WELSH_NAME_ENDINGS.contains(partnershipDto.getData().getNameEnding())) {
             addError("data.jurisdiction", "Northern Ireland partnerships cannot use a Welsh name ending. Change the name ending or select a different jurisdiction.", bindingResult);
         }
