@@ -1,7 +1,5 @@
 package uk.gov.companieshouse.limitedpartnershipsapi.partnership;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
 import uk.gov.companieshouse.api.interceptor.TransactionInterceptor;
 import uk.gov.companieshouse.api.model.company.CompanyProfileApi;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
@@ -63,6 +62,9 @@ class PartnershipControllerUpdateTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private JsonMapper jsonMapper;
+
     @MockitoBean
     private PartnershipRepository partnershipRepository;
 
@@ -95,8 +97,7 @@ class PartnershipControllerUpdateTest {
 
         PartnershipDto limitedPartnership = new PartnershipBuilder().withAddresses().buildDto();
 
-        ObjectWriter jsonWrapper = new ObjectMapper().writer().withDefaultPrettyPrinter();
-        String json = jsonWrapper.writeValueAsString(limitedPartnership.getData().getRegisteredOfficeAddress());
+        String json = jsonMapper.writeValueAsString(limitedPartnership.getData().getRegisteredOfficeAddress());
 
         String body = "{ \"registered_office_address\": " + json + " }";
 
