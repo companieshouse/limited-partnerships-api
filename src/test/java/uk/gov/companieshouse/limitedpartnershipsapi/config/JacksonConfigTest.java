@@ -73,4 +73,29 @@ class JacksonConfigTest {
 
         assertEquals(PartnershipType.UNKNOWN, dto.getPartnershipType());
     }
+
+    @Test
+    void shouldReadEnumValuesWithoutWhitespaceAsNormal() {
+        DataDto dto = jsonMapper.readValue("{\"partnership_type\": \"LP\"}", DataDto.class);
+        Wrapper wrapper = jsonMapper.readValue("{\"plain\": \"FIRST\"}", Wrapper.class);
+
+        assertEquals(PartnershipType.LP, dto.getPartnershipType());
+        assertEquals(PlainEnum.FIRST, wrapper.plain());
+    }
+
+    @Test
+    void shouldPassNonStringPlainEnumValuesStraightToJacksonEnumDeserializer() {
+        // A number isn't a string so isn't trimmed; Jackson's enum deserializer reads it as the enum's index
+        Wrapper wrapper = jsonMapper.readValue("{\"plain\": 1}", Wrapper.class);
+
+        assertEquals(PlainEnum.SECOND, wrapper.plain());
+    }
+
+    @Test
+    void shouldPassNonStringJsonCreatorEnumValuesStraightToJacksonEnumDeserializer() {
+        // A number isn't a string so isn't trimmed; the @JsonCreator method doesn't recognise it so returns UNKNOWN
+        DataDto dto = jsonMapper.readValue("{\"partnership_type\": 1}", DataDto.class);
+
+        assertEquals(PartnershipType.UNKNOWN, dto.getPartnershipType());
+    }
 }
