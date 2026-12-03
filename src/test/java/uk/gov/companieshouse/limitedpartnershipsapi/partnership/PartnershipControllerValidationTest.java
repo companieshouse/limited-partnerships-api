@@ -22,6 +22,7 @@ import uk.gov.companieshouse.api.interceptor.TransactionInterceptor;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.PartnershipBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
+import uk.gov.companieshouse.limitedpartnershipsapi.config.JacksonConfig;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.GlobalExceptionHandler;
 import uk.gov.companieshouse.limitedpartnershipsapi.incorporation.IncorporationRepository;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dao.PartnershipDao;
@@ -67,7 +68,8 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.INVAL
     PartnershipMapperImpl.class,
     PartnershipPatchMapperImpl.class,
     CostsService.class,
-    GlobalExceptionHandler.class
+    GlobalExceptionHandler.class,
+    JacksonConfig.class
 })
 @WebMvcTest(controllers = {PartnershipController.class})
 class PartnershipControllerValidationTest {
