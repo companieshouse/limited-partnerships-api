@@ -14,12 +14,13 @@ import tools.jackson.databind.module.SimpleModule;
 public class JacksonConfig {
 
     /**
+     * Trims leading and trailing whitespace from all String and enum values in incoming JSON.
      * Registered automatically with Spring Boot's Jackson 3 JsonMapper, which is used to
      * deserialize incoming request bodies.
      */
     @Bean
-    JacksonModule trimmingStringModule() {
-        return new SimpleModule("TrimmingStringModule")
+    JacksonModule trimmingModule() {
+        return new SimpleModule("TrimmingModule")
                 .addDeserializer(String.class, new TrimmingStringDeserializer())
                 .setDeserializerModifier(new ValueDeserializerModifier() {
                     @Override

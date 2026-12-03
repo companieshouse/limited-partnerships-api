@@ -191,7 +191,9 @@ class PartnershipControllerValidationTest {
                             .headers(httpHeaders)
                             .requestAttr("transaction", transaction)
                             .content(body))
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.['errors'].['data.partnershipName']")
+                            .value("Limited partnership name must be greater than 1"));
         }
 
         @Test

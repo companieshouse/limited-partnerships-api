@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class JacksonConfigTest {
 
     private final JsonMapper jsonMapper = JsonMapper.builder()
-            .addModule(new JacksonConfig().trimmingStringModule())
+            .addModule(new JacksonConfig().trimmingModule())
             .build();
 
     private enum PlainEnum { FIRST, SECOND }
@@ -52,6 +52,13 @@ class JacksonConfigTest {
 
         assertEquals(PlainEnum.SECOND, wrapper.plain());
         assertEquals(List.of(PlainEnum.FIRST, PlainEnum.SECOND), wrapper.list());
+    }
+
+    @Test
+    void shouldTrimStringsInLists() {
+        DataDto dto = jsonMapper.readValue("{\"sic_codes\": [\" 12345 \", \"\\t67890\"]}", DataDto.class);
+
+        assertEquals(List.of("12345", "67890"), dto.getSicCodes());
     }
 
     @Test

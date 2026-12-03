@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpHeaders;
@@ -16,8 +17,10 @@ import uk.gov.companieshouse.api.interceptor.TransactionInterceptor;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.GeneralPartnerBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
+import uk.gov.companieshouse.limitedpartnershipsapi.config.JacksonConfig;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.GlobalExceptionHandler;
 import uk.gov.companieshouse.limitedpartnershipsapi.generalpartner.dao.GeneralPartnerDao;
+import uk.gov.companieshouse.limitedpartnershipsapi.shared.Nationality;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.TransactionService;
@@ -30,7 +33,9 @@ import java.util.Optional;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasEntry;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -48,7 +53,8 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_G
     GeneralPartnerValidationStatus.class,
     ValidationStatus.class,
     GeneralPartnerMapperImpl.class,
-    GlobalExceptionHandler.class}
+    GlobalExceptionHandler.class,
+    JacksonConfig.class}
 )
 @WebMvcTest(controllers = {GeneralPartnerController.class})
 class GeneralPartnerControllerValidationTest {
@@ -228,6 +234,50 @@ class GeneralPartnerControllerValidationTest {
                         .requestAttr("transaction", transaction)
                         .content(JSON_CORRECT))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void shouldTrimWhitespaceFromStringAndEnumValuesInRequestBody() throws Exception {
+        mocks(true);
+
+        String body = """
+                {
+                    "data": {
+                      "forename": "  Joe ",
+                      "surname": "\\tBloggs  ",
+                      "date_of_birth": "2001-01-01",
+                      "nationality1": " BRITISH ",
+                      "not_disqualified_statement_checked": "true"
+                    }
+                }""";
+
+        mockMvc.perform(post(GeneralPartnerControllerValidationTest.BASE_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<GeneralPartnerDao> captor = ArgumentCaptor.forClass(GeneralPartnerDao.class);
+        verify(repository).insert(captor.capture());
+        assertEquals("Joe", captor.getValue().getData().getForename());
+        assertEquals("Bloggs", captor.getValue().getData().getSurname());
+        assertEquals(Nationality.BRITISH.getDescription(), captor.getValue().getData().getNationality1());
+    }
+
+    @Test
+    void shouldReturn400WhenForenameIsOnlyWhitespace() throws Exception {
+        String body = JSON_CORRECT.replace("\"Joe\"", "\"   \"");
+
+        mockMvc.perform(post(GeneralPartnerControllerValidationTest.BASE_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.['errors'].['data.forename']").value("Forename must be greater than 1"));
     }
 
     @Test
