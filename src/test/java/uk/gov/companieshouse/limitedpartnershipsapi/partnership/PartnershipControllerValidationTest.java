@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
@@ -68,9 +69,9 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.INVAL
     PartnershipMapperImpl.class,
     PartnershipPatchMapperImpl.class,
     CostsService.class,
-    GlobalExceptionHandler.class,
-    JacksonConfig.class
+    GlobalExceptionHandler.class
 })
+@Import(JacksonConfig.class)
 @WebMvcTest(controllers = {PartnershipController.class})
 class PartnershipControllerValidationTest {
     private static final String TRANSACTION_ID = TransactionBuilder.TRANSACTION_ID;
