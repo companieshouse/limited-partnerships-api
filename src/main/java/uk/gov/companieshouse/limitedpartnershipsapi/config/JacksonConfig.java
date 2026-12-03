@@ -15,6 +15,7 @@ public class JacksonConfig {
 
     /**
      * Trims leading and trailing whitespace from all String and enum values in incoming JSON.
+     * Map keys and property names are not trimmed, as no request DTO has a Map field.
      * Registered automatically with Spring Boot's Jackson 3 JsonMapper, which is used to
      * deserialize incoming request bodies.
      */

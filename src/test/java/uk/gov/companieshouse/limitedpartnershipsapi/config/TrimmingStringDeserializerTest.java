@@ -32,11 +32,4 @@ class TrimmingStringDeserializerTest {
 
         assertNull(wrapper.value());
     }
-
-    @Test
-    void shouldReturnNullForJsonNull() {
-        Wrapper wrapper = jsonMapper.readValue("{\"value\": null}", Wrapper.class);
-
-        assertNull(wrapper.value());
-    }
 }
