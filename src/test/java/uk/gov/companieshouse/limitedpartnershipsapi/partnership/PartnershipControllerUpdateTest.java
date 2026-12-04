@@ -41,7 +41,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -234,7 +233,7 @@ class PartnershipControllerUpdateTest {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<PartnershipDao> captor = ArgumentCaptor.forClass(PartnershipDao.class);
-        verify(partnershipRepository, atLeastOnce()).save(captor.capture());
+        verify(partnershipRepository).save(captor.capture());
         DataDao data = captor.getValue().getData();
         assertEquals("Test name", data.getPartnershipName());
         assertEquals(PartnershipNameEnding.LP.getDescription(), data.getNameEnding());

@@ -62,6 +62,17 @@ class JacksonConfigTest {
     }
 
     @Test
+    void shouldStripUnicodeWhitespaceFromStringsAndEnums() {
+        // U+3000 (ideographic space) is whitespace but is not removed by String.trim()
+        String json = "{\"partnership_name\": \"\u3000Test name\u3000\", \"partnership_type\": \"\u3000LP\u3000\"}";
+
+        DataDto dto = jsonMapper.readValue(json, DataDto.class);
+
+        assertEquals("Test name", dto.getPartnershipName());
+        assertEquals(PartnershipType.LP, dto.getPartnershipType());
+    }
+
+    @Test
     void shouldStillRejectInvalidPlainEnumValues() {
         assertThrows(InvalidFormatException.class,
                 () -> jsonMapper.readValue("{\"plain\": \" INVALID \"}", Wrapper.class));

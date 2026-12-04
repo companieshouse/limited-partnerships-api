@@ -12,6 +12,6 @@ public class TrimmingStringDeserializer extends StringDeserializer {
     @Override
     public String deserialize(JsonParser jsonParser, DeserializationContext context) {
         String value = super.deserialize(jsonParser, context);
-        return value == null ? null : value.trim();
+        return value == null ? null : value.strip();
     }
 }

@@ -43,7 +43,7 @@ public class TrimmingEnumDeserializer extends DelegatingDeserializer {
         // Only string values can need trimming; numbers, nulls etc. go straight to the wrapped deserializer
         if (jsonParser.hasToken(JsonToken.VALUE_STRING)) {
             String text = jsonParser.getString();
-            String trimmed = text.trim();
+            String trimmed = text.strip();
 
             // Only do the extra work when there is whitespace to remove
             if (!trimmed.equals(text)) {
