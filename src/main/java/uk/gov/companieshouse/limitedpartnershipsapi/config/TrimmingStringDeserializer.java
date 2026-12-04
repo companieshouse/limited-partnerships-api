@@ -10,8 +10,8 @@ import tools.jackson.databind.deser.jdk.StringDeserializer;
 public class TrimmingStringDeserializer extends StringDeserializer {
 
     @Override
-    public String deserialize(JsonParser p, DeserializationContext ctxt) {
-        String value = super.deserialize(p, ctxt);
+    public String deserialize(JsonParser jsonParser, DeserializationContext context) {
+        String value = super.deserialize(jsonParser, context);
         return value == null ? null : value.trim();
     }
 }

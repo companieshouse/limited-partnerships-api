@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -23,8 +24,11 @@ import uk.gov.companieshouse.limitedpartnershipsapi.config.JacksonConfig;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.GlobalExceptionHandler;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
 import uk.gov.companieshouse.limitedpartnershipsapi.incorporation.IncorporationRepository;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dao.DataDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dao.PartnershipDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Jurisdiction;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipNameEnding;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.TransactionService;
@@ -35,7 +39,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -204,6 +211,52 @@ class PartnershipControllerUpdateTest {
                         .requestAttr("transaction", transaction)
                         .content(body))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void UpdateShouldTrimWhitespaceFromStringAndEnumValuesInRequestBody() throws Exception {
+        mocks();
+
+        String body = """
+                {
+                  "partnership_name": "  Test name ",
+                  "name_ending": " LP ",
+                  "jurisdiction": "\\tengland-wales  ",
+                  "email": " test@example.com "
+                }""";
+
+        mockMvc.perform(patch(PARTNERSHIP_PATCH_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<PartnershipDao> captor = ArgumentCaptor.forClass(PartnershipDao.class);
+        verify(partnershipRepository, atLeastOnce()).save(captor.capture());
+        DataDao data = captor.getValue().getData();
+        assertEquals("Test name", data.getPartnershipName());
+        assertEquals(PartnershipNameEnding.LP.getDescription(), data.getNameEnding());
+        assertEquals(Jurisdiction.ENGLAND_AND_WALES.getApiKey(), data.getJurisdiction());
+        assertEquals("test@example.com", data.getEmail());
+    }
+
+    @Test
+    void UpdateNameShouldReturn400IfNameIsOnlyWhitespace() throws Exception {
+        mocks();
+
+        String body = "{ \"partnership_name\" : \"   \", \"name_ending\" : \"LP\" }";
+
+        mockMvc.perform(patch(PARTNERSHIP_PATCH_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.['errors'].['partnershipName']")
+                        .value("Limited partnership name must be greater than 1"));
     }
 
     @ParameterizedTest

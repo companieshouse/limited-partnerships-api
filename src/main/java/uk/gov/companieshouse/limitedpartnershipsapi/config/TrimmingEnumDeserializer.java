@@ -39,25 +39,25 @@ public class TrimmingEnumDeserializer extends DelegatingDeserializer {
      * text directly, so {@link TrimmingStringDeserializer} never sees these values.
      */
     @Override
-    public Object deserialize(JsonParser p, DeserializationContext ctxt) {
+    public Object deserialize(JsonParser jsonParser, DeserializationContext context) {
         // Only string values can need trimming; numbers, nulls etc. go straight to the wrapped deserializer
-        if (p.hasToken(JsonToken.VALUE_STRING)) {
-            String text = p.getString();
+        if (jsonParser.hasToken(JsonToken.VALUE_STRING)) {
+            String text = jsonParser.getString();
             String trimmed = text.trim();
 
             // Only do the extra work when there is whitespace to remove
             if (!trimmed.equals(text)) {
                 // The parser's current value can't be changed, so write the trimmed value into a buffer
                 // and give Jackson's enum deserializer (_delegatee) a new parser that reads from that buffer instead
-                try (TokenBuffer buffer = ctxt.bufferForInputBuffering(p)) {
+                try (TokenBuffer buffer = context.bufferForInputBuffering(jsonParser)) {
                     buffer.writeString(trimmed);
-                    try (JsonParser trimmedParser = buffer.asParserOnFirstToken(ctxt)) {
-                        return _delegatee.deserialize(trimmedParser, ctxt);
+                    try (JsonParser trimmedParser = buffer.asParserOnFirstToken(context)) {
+                        return _delegatee.deserialize(trimmedParser, context);
                     }
                 }
             }
         }
         // Not a string, or nothing to trim, so let Jackson's enum deserializer (_delegatee) read the value as normal
-        return _delegatee.deserialize(p, ctxt);
+        return _delegatee.deserialize(jsonParser, context);
     }
 }
