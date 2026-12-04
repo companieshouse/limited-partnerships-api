@@ -8,7 +8,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
 import uk.gov.companieshouse.api.model.company.CompanyProfileApi;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.CompanyBuilder;
@@ -575,8 +574,6 @@ class PostTransitionPartnerTest {
             mocks(PartnerKind.UPDATE_GENERAL_PARTNER_LEGAL_ENTITY, generalPartnerLegalEntityDao, limitedPartnerLegalEntityDao);
 
             var result = generalPartnerService.validateStatus(transactionGeneralPartner, generalPartnerLegalEntityDao.getId());
-            ObjectMapper mapper = new ObjectMapper();
-            System.out.println(mapper.writeValueAsString(result));
 
             assertThat(result).isEmpty();
         }

@@ -6,8 +6,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
@@ -17,9 +19,12 @@ import uk.gov.companieshouse.api.interceptor.TransactionInterceptor;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.PersonWithSignificantControlBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
+import uk.gov.companieshouse.limitedpartnershipsapi.config.JacksonConfig;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.GlobalExceptionHandler;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dao.PersonWithSignificantControlDao;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dao.PersonWithSignificantControlDataDao;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.enums.PersonWithSignificantControlType;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.validator.IndividualPersonValidatorStrategy;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.validator.OtherRegistrablePersonValidatorStrategy;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.validator.PersonWithSignificantControlValidator;
@@ -29,6 +34,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.validator.natureofcontrol.NatureOfControlFirmValidator;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.validator.natureofcontrol.NatureOfControlIndividualValidator;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.validator.natureofcontrol.NatureOfControlValidator;
+import uk.gov.companieshouse.limitedpartnershipsapi.shared.Country;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.TransactionService;
@@ -37,7 +43,9 @@ import uk.gov.companieshouse.limitedpartnershipsapi.validator.ValidationStatus;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -63,6 +71,7 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_G
     NatureOfControlIndividualValidator.class,
     NatureOfControlFirmValidator.class}
 )
+@Import(JacksonConfig.class)
 @WebMvcTest(controllers = {PersonWithSignificantControlController.class})
 class PersonWithSignificantControlControllerValidationTest {
 
@@ -219,6 +228,61 @@ class PersonWithSignificantControlControllerValidationTest {
                             .content(String.format("{\"data\":%s}", body)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.['errors'].['" + field + "']").value(errorMessage));
+        }
+
+        @Test
+        void shouldTrimWhitespaceFromStringAndEnumValuesInRequestBody_RLE() throws Exception {
+            mocksRle();
+
+            String body = """
+                {
+                    "data": {
+                        "kind": "limited-partnership#person-with-significant-control",
+                        "type": " RELEVANT_LEGAL_ENTITY ",
+                        "legal_entity_name": "  My Company ",
+                        "legal_form": "\\tForm ABC ",
+                        "governing_law": " Act of law  ",
+                        "entered_on_register": true,
+                        "legal_entity_register_name": " REG NAME ",
+                        "legal_entity_registration_location": " Wales ",
+                        "registered_company_number": " 12345 "
+                    }
+                }""";
+
+            mockMvc.perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .characterEncoding(StandardCharsets.UTF_8)
+                            .headers(httpHeaders)
+                            .requestAttr("transaction", transaction)
+                            .content(body))
+                    .andExpect(status().isCreated());
+
+            ArgumentCaptor<PersonWithSignificantControlDao> captor = ArgumentCaptor.forClass(PersonWithSignificantControlDao.class);
+            verify(repository).insert(captor.capture());
+            PersonWithSignificantControlDataDao data = captor.getValue().getData();
+            assertEquals(PersonWithSignificantControlType.RELEVANT_LEGAL_ENTITY, data.getType());
+            assertEquals("My Company", data.getLegalEntityName());
+            assertEquals("Form ABC", data.getLegalForm());
+            assertEquals("Act of law", data.getGoverningLaw());
+            assertEquals("REG NAME", data.getLegalEntityRegisterName());
+            assertEquals(Country.WALES.getDescription(), data.getLegalEntityRegistrationLocation());
+            assertEquals("12345", data.getRegisteredCompanyNumber());
+        }
+
+        @Test
+        void shouldReturn400WhenLegalEntityNameIsOnlyWhitespace_RLE() throws Exception {
+            mocksRle();
+
+            String body = JSON_CORRECT_RLE.replace("\"asasd\"", "\"   \"");
+
+            mockMvc.perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .characterEncoding(StandardCharsets.UTF_8)
+                            .headers(httpHeaders)
+                            .requestAttr("transaction", transaction)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.['errors'].['data.legalEntityName']").value("Name is required"));
         }
 
         @Test
