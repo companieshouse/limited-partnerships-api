@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * In many of these tests, it's only necessary to test with one of the JsonNullable fields in the Patch class changing
+ * In many of these tests, it's only necessary to test with one of the fields in the Patch class changing
  * as the behaviour should be the same for all of them.
  */
 
@@ -35,7 +35,7 @@ class PartnershipPatchMapperTest {
     private PartnershipPatchMapper patchMapper;
 
     @Test
-    void testObjectMapperCanHandleJsonNullableFields() {
+    void testJsonMapperDeserialisesPatchDto() {
         assertEquals("some description", mapper.readValue("{\"partnership_name\":\"some description\"}",
             PartnershipPatchDto.class).getPartnershipName());
         assertNull(mapper.readValue("{\"partnership_name\":null}",

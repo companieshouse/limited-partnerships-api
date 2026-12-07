@@ -9,8 +9,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
@@ -21,6 +23,7 @@ import uk.gov.companieshouse.api.interceptor.TransactionInterceptor;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.PartnershipBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
+import uk.gov.companieshouse.limitedpartnershipsapi.config.JacksonConfig;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.GlobalExceptionHandler;
 import uk.gov.companieshouse.limitedpartnershipsapi.incorporation.IncorporationRepository;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dao.PartnershipDao;
@@ -44,7 +47,9 @@ import java.util.stream.Stream;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasEntry;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -66,6 +71,7 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.INVAL
     CostsService.class,
     GlobalExceptionHandler.class
 })
+@Import(JacksonConfig.class)
 @WebMvcTest(controllers = {PartnershipController.class})
 class PartnershipControllerValidationTest {
     private static final String TRANSACTION_ID = TransactionBuilder.TRANSACTION_ID;
@@ -136,6 +142,59 @@ class PartnershipControllerValidationTest {
                             .requestAttr("transaction", transaction)
                             .content(body))
                     .andExpect(status().isCreated());
+        }
+
+        @Test
+        void shouldTrimWhitespaceFromStringValuesInRequestBody() throws Exception {
+            mocks();
+            transaction.getResources().clear();
+
+            String body = """
+                    {
+                      "data": {
+                        "partnership_name": "  test name  ",
+                        "name_ending": "Limited Partnership",
+                        "partnership_type": "LP",
+                        "email": " test@example.com\\t"
+                      }
+                    }
+                    """;
+
+            mockMvc.perform(post(PartnershipControllerValidationTest.POST_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .characterEncoding(StandardCharsets.UTF_8)
+                            .headers(httpHeaders)
+                            .requestAttr("transaction", transaction)
+                            .content(body))
+                    .andExpect(status().isCreated());
+
+            ArgumentCaptor<PartnershipDao> captor = ArgumentCaptor.forClass(PartnershipDao.class);
+            verify(repository).insert(captor.capture());
+            assertEquals("test name", captor.getValue().getData().getPartnershipName());
+            assertEquals("test@example.com", captor.getValue().getData().getEmail());
+        }
+
+        @Test
+        void shouldReturnBadRequestErrorIfPartnershipNameIsOnlyWhitespace() throws Exception {
+            String body = """
+                    {
+                      "data": {
+                        "partnership_name": "   ",
+                        "name_ending": "Limited Partnership",
+                        "partnership_type": "LP"
+                      }
+                    }
+                    """;
+
+            mockMvc.perform(post(PartnershipControllerValidationTest.POST_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .characterEncoding(StandardCharsets.UTF_8)
+                            .headers(httpHeaders)
+                            .requestAttr("transaction", transaction)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.['errors'].['data.partnershipName']")
+                            .value("Limited partnership name must be greater than 1"));
         }
 
         @Test

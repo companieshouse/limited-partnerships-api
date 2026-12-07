@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
@@ -17,26 +19,34 @@ import uk.gov.companieshouse.api.interceptor.TransactionInterceptor;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.LimitedPartnerBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
+import uk.gov.companieshouse.limitedpartnershipsapi.config.JacksonConfig;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.GlobalExceptionHandler;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
 import uk.gov.companieshouse.limitedpartnershipsapi.limitedpartner.dao.LimitedPartnerDao;
+import uk.gov.companieshouse.limitedpartnershipsapi.limitedpartner.dao.LimitedPartnerDataDao;
+import uk.gov.companieshouse.limitedpartnershipsapi.limitedpartner.enums.ContributionSubTypes;
+import uk.gov.companieshouse.limitedpartnershipsapi.limitedpartner.enums.Currency;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.DataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipType;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode;
+import uk.gov.companieshouse.limitedpartnershipsapi.shared.Nationality;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.TransactionService;
 import uk.gov.companieshouse.limitedpartnershipsapi.validator.ValidationStatus;
 import uk.gov.companieshouse.limitedpartnershipsapi.validator.posttransition.PostTransitionStrategyHandler;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasEntry;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -47,6 +57,7 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.INVAL
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_GET_LIMITED_PARTNER;
 
 @ContextConfiguration(classes = {LimitedPartnerController.class, LimitedPartnerService.class, LimitedPartnerValidator.class, LimitedPartnerValidationStatus.class, LimitedPartnerMapperImpl.class, ValidationStatus.class, GlobalExceptionHandler.class})
+@Import(JacksonConfig.class)
 @WebMvcTest(controllers = {LimitedPartnerController.class})
 class LimitedPartnerControllerValidationTest {
 
@@ -219,6 +230,58 @@ class LimitedPartnerControllerValidationTest {
                         .requestAttr("transaction", transaction)
                         .content(JSON_CORRECT))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void shouldTrimWhitespaceFromStringAndEnumValuesInRequestBody() throws Exception {
+        mocks(true);
+
+        String body = """
+                {
+                    "data": {
+                      "forename": "  Joe ",
+                      "surname": "\\tBloggs  ",
+                      "date_of_birth": "2001-01-01",
+                      "nationality1": " BRITISH ",
+                      "contribution_currency_type": " GBP ",
+                      "contribution_currency_value": " 15.00 ",
+                      "contribution_sub_types": [" SHARES "]
+                    }
+                }""";
+
+        mockMvc.perform(post(LimitedPartnerControllerValidationTest.BASE_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<LimitedPartnerDao> captor = ArgumentCaptor.forClass(LimitedPartnerDao.class);
+        verify(limitedPartnerRepository).insert(captor.capture());
+        LimitedPartnerDataDao data = captor.getValue().getData();
+        assertEquals("Joe", data.getForename());
+        assertEquals("Bloggs", data.getSurname());
+        assertEquals(Nationality.BRITISH.getDescription(), data.getNationality1());
+        assertEquals(Currency.GBP, data.getContributionCurrencyType());
+        assertEquals("15.00", data.getContributionCurrencyValue());
+        assertEquals(List.of(ContributionSubTypes.SHARES), data.getContributionSubTypes());
+    }
+
+    @Test
+    void shouldReturn400WhenForenameIsOnlyWhitespace() throws Exception {
+        mocks(true);
+
+        String body = JSON_CORRECT.replace("\"Joe\"", "\"   \"");
+
+        mockMvc.perform(post(LimitedPartnerControllerValidationTest.BASE_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.['errors'].['data.forename']").value("Forename must be greater than 1"));
     }
 
     @Test
