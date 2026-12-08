@@ -37,6 +37,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Jurisdicti
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipNameEnding;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipType;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Term;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlRepository;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
@@ -98,7 +99,7 @@ class PartnershipControllerUpdateTest {
     void setUp() {
         companyService = mock(CompanyService.class);
         limitedPartnershipValidator = new LimitedPartnershipValidator(
-                Validation.buildDefaultValidatorFactory().getValidator(), companyService);
+                Validation.buildDefaultValidatorFactory().getValidator(), companyService, mock(PersonWithSignificantControlRepository.class));
 
         httpHeaders = new HttpHeaders();
         httpHeaders.add("ERIC-Access-Token", "passthrough");

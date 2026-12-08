@@ -29,6 +29,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dao.PartnershipD
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Jurisdiction;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipNameEnding;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlRepository;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.TransactionService;
@@ -41,6 +42,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -79,6 +81,9 @@ class PartnershipControllerUpdateTest {
 
     @MockitoBean
     private IncorporationRepository incorporationRepository;
+
+    @MockitoBean
+    private PersonWithSignificantControlRepository personWithSignificantControlRepository;
 
     @MockitoBean
     private TransactionService transactionService;
@@ -288,6 +293,58 @@ class PartnershipControllerUpdateTest {
                         .requestAttr("transaction", transaction)
                         .content(body))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void UpdateHasPersonWithSignificantControlFalseShouldReturn400IfPscsExist() throws Exception {
+        mocks();
+        when(personWithSignificantControlRepository.countByTransactionId(transaction.getId())).thenReturn(1L);
+
+        String body = "{ \"has_person_with_significant_control\" : false }";
+
+        mockMvc.perform(patch(PARTNERSHIP_PATCH_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.['errors'].['data.hasPersonWithSignificantControl']")
+                        .value("Has person with significant control cannot be false when persons with significant control have already been added"));
+
+        verify(partnershipRepository, never()).save(any());
+    }
+
+    @Test
+    void UpdateHasPersonWithSignificantControlFalseShouldReturn200IfNoPscsExist() throws Exception {
+        mocks();
+        when(personWithSignificantControlRepository.countByTransactionId(transaction.getId())).thenReturn(0L);
+
+        String body = "{ \"has_person_with_significant_control\" : false }";
+
+        mockMvc.perform(patch(PARTNERSHIP_PATCH_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void UpdateHasPersonWithSignificantControlTrueShouldReturn200IfPscsExist() throws Exception {
+        mocks();
+        when(personWithSignificantControlRepository.countByTransactionId(transaction.getId())).thenReturn(1L);
+
+        String body = "{ \"has_person_with_significant_control\" : true }";
+
+        mockMvc.perform(patch(PARTNERSHIP_PATCH_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isOk());
     }
 
     private void mocks(PartnershipDao partnershipDao) throws ServiceException {

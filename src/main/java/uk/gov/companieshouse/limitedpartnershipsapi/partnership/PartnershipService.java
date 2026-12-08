@@ -223,7 +223,7 @@ public class PartnershipService {
             return postTransitionStrategyHandler.validateLimitedPartnership(partnershipDto, transaction);
         }
 
-        return limitedPartnershipValidationStatus.validate(partnershipDto, FilingMode.fromDescription(transaction.getFilingMode()));
+        return limitedPartnershipValidationStatus.validate(partnershipDto, transaction);
     }
 
     private void checkIfPartnershipIsLinkedToTransaction(Transaction transaction, String submissionId, PartnershipDao partnershipDao) throws ResourceNotFoundException {

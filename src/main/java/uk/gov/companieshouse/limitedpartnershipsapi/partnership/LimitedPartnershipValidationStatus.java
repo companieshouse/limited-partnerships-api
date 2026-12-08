@@ -4,11 +4,13 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.api.model.validationstatus.ValidationStatusError;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.DataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Jurisdiction;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipType;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlRepository;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode;
 import uk.gov.companieshouse.limitedpartnershipsapi.validator.ValidationStatus;
 
@@ -25,20 +27,25 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.WELSH
 public class LimitedPartnershipValidationStatus {
 	private final Validator validator;
 	private final ValidationStatus validationStatus;
+	private final PersonWithSignificantControlRepository personWithSignificantControlRepository;
 
 	@Autowired
-	public LimitedPartnershipValidationStatus(Validator validator, ValidationStatus validationStatus) {
+	public LimitedPartnershipValidationStatus(Validator validator,
+											  ValidationStatus validationStatus,
+											  PersonWithSignificantControlRepository personWithSignificantControlRepository) {
 		this.validator = validator;
 		this.validationStatus = validationStatus;
+		this.personWithSignificantControlRepository = personWithSignificantControlRepository;
 	}
 
-	public List<ValidationStatusError> validate(PartnershipDto partnershipDto, FilingMode filingMode) {
+	public List<ValidationStatusError> validate(PartnershipDto partnershipDto, Transaction transaction) {
 		List<ValidationStatusError> errorsList = new ArrayList<>();
+		FilingMode filingMode = FilingMode.fromDescription(transaction.getFilingMode());
 
 		validateDtoAndJourney(partnershipDto, filingMode, errorsList);
 		checkCommonFields(partnershipDto, filingMode, errorsList);
 		checkPartnershipTypeSpecificFields(partnershipDto, filingMode, errorsList);
-		validateHasPersonWithSignificantControl(partnershipDto, filingMode, errorsList);
+		validateHasPersonWithSignificantControl(partnershipDto, filingMode, transaction, errorsList);
 
 		return errorsList;
 	}
@@ -130,7 +137,7 @@ public class LimitedPartnershipValidationStatus {
 		}
 	}
 
-	private void validateHasPersonWithSignificantControl(PartnershipDto partnershipDto, FilingMode filingMode, List<ValidationStatusError> errorsList) {
+	private void validateHasPersonWithSignificantControl(PartnershipDto partnershipDto, FilingMode filingMode, Transaction transaction, List<ValidationStatusError> errorsList) {
 		DataDto dataDto = partnershipDto.getData();
 
 		String errorLocation = "data.hasPersonWithSignificantControl";
@@ -157,6 +164,12 @@ public class LimitedPartnershipValidationStatus {
 				&& Objects.nonNull(dataDto.getHasPersonWithSignificantControl())) {
 			errorsList.add(validationStatus.createValidationStatusError(
 					"This type of partnership can not have a person with significant control",
+					errorLocation));
+		}
+		if (Boolean.FALSE.equals(dataDto.getHasPersonWithSignificantControl())
+				&& personWithSignificantControlRepository.countByTransactionId(transaction.getId()) > 0) {
+			errorsList.add(validationStatus.createValidationStatusError(
+					LimitedPartnershipValidator.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR,
 					errorLocation));
 		}
 	}

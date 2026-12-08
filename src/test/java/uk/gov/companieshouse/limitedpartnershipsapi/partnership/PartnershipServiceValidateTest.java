@@ -16,6 +16,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dao.DataDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dao.PartnershipDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipType;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Term;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlRepository;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode;
 
 import java.time.LocalDate;
@@ -44,6 +45,45 @@ class PartnershipServiceValidateTest {
 
     @MockitoBean
     private PartnershipRepository repository;
+
+    @MockitoBean
+    private PersonWithSignificantControlRepository personWithSignificantControlRepository;
+
+    @ParameterizedTest
+    @EnumSource(value = PartnershipType.class, names = {"SLP", "SPFLP"})
+    void shouldReturnErrorWhenHasPscIsFalseAndPscsExist(PartnershipType partnershipType) throws ServiceException {
+        // given
+        PartnershipDao limitedPartnershipSubmissionDao = createDao(partnershipType);
+        setupPartnershipTypeSpecificFields(limitedPartnershipSubmissionDao, partnershipType);
+
+        when(repository.findByTransactionId(transaction.getId())).thenReturn(List.of(limitedPartnershipSubmissionDao));
+        when(personWithSignificantControlRepository.countByTransactionId(transaction.getId())).thenReturn(1L);
+
+        // when
+        List<ValidationStatusError> results = service.validateStatus(transaction);
+
+        // then
+        checkForError(results, LimitedPartnershipValidator.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR, "data.hasPersonWithSignificantControl");
+        assertEquals(1, results.size());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PartnershipType.class, names = {"SLP", "SPFLP"})
+    void shouldNotReturnErrorWhenHasPscIsTrueAndPscsExist(PartnershipType partnershipType) throws ServiceException {
+        // given
+        PartnershipDao limitedPartnershipSubmissionDao = createDao(partnershipType);
+        setupPartnershipTypeSpecificFields(limitedPartnershipSubmissionDao, partnershipType);
+        limitedPartnershipSubmissionDao.getData().setHasPersonWithSignificantControl(true);
+
+        when(repository.findByTransactionId(transaction.getId())).thenReturn(List.of(limitedPartnershipSubmissionDao));
+        when(personWithSignificantControlRepository.countByTransactionId(transaction.getId())).thenReturn(1L);
+
+        // when
+        List<ValidationStatusError> results = service.validateStatus(transaction);
+
+        // then
+        assertEquals(0, results.size());
+    }
 
     @ParameterizedTest
     @EnumSource(value = PartnershipType.class, names = {"UNKNOWN"}, mode = EnumSource.Mode.EXCLUDE)
