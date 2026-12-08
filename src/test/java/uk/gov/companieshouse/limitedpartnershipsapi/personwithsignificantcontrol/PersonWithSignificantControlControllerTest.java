@@ -48,6 +48,9 @@ class PersonWithSignificantControlControllerTest {
     @Mock
     private PersonWithSignificantControlService personWithSignificantControlService;
 
+    @Mock
+    private PersonWithSignificantControlDeletionService personWithSignificantControlDeletionService;
+
     private final Transaction transaction = new TransactionBuilder()
             .withKindAndUri(
                     FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL,
@@ -156,7 +159,16 @@ class PersonWithSignificantControlControllerTest {
                 REQUEST_ID);
 
         assertEquals(HttpStatus.NO_CONTENT.value(), response.getStatusCode().value());
-        verify(personWithSignificantControlService).deletePersonWithSignificantControl(transaction, PERSON_WITH_SIGNIFICANT_CONTROL_ID, REQUEST_ID);
+        verify(personWithSignificantControlDeletionService).deletePersonWithSignificantControl(transaction, PERSON_WITH_SIGNIFICANT_CONTROL_ID, REQUEST_ID);
+    }
+
+    @Test
+    void testDeletePersonWithSignificantControlPropagatesFailure() throws ServiceException {
+        doThrow(new ServiceException("Deletion failed")).when(personWithSignificantControlDeletionService)
+                .deletePersonWithSignificantControl(transaction, PERSON_WITH_SIGNIFICANT_CONTROL_ID, REQUEST_ID);
+
+        assertThrows(ServiceException.class, () -> personWithSignificantControlController.deletePersonWithSignificantControl(
+                transaction, PERSON_WITH_SIGNIFICANT_CONTROL_ID, REQUEST_ID));
     }
 
     @Test

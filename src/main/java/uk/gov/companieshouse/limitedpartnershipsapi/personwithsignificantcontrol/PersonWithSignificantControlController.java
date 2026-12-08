@@ -38,10 +38,13 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_P
 public class PersonWithSignificantControlController {
 
     private final PersonWithSignificantControlService personWithSignificantControlService;
+    private final PersonWithSignificantControlDeletionService personWithSignificantControlDeletionService;
 
     @Autowired
-    public PersonWithSignificantControlController(PersonWithSignificantControlService personWithSignificantControlService) {
+    public PersonWithSignificantControlController(PersonWithSignificantControlService personWithSignificantControlService,
+                                                  PersonWithSignificantControlDeletionService personWithSignificantControlDeletionService) {
         this.personWithSignificantControlService = personWithSignificantControlService;
+        this.personWithSignificantControlDeletionService = personWithSignificantControlDeletionService;
     }
 
     @GetMapping("/person-with-significant-control/{" + URL_PARAM_PERSON_WITH_SIGNIFICANT_CONTROL_ID + "}")
@@ -124,7 +127,7 @@ public class PersonWithSignificantControlController {
 
         ApiLogger.infoContext(requestId, "Delete a person with significant control", logMap);
 
-        personWithSignificantControlService.deletePersonWithSignificantControl(transaction, personWithSignificantControlId, requestId);
+        personWithSignificantControlDeletionService.deletePersonWithSignificantControl(transaction, personWithSignificantControlId, requestId);
 
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }

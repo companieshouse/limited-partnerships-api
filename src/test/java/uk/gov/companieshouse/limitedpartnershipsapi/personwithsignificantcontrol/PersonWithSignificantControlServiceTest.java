@@ -3,6 +3,8 @@ package uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontro
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
@@ -14,7 +16,6 @@ import uk.gov.companieshouse.limitedpartnershipsapi.builder.PersonWithSignifican
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ResourceNotFoundException;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
-import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dao.PersonWithSignificantControlDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDto;
@@ -80,9 +81,6 @@ class PersonWithSignificantControlServiceTest {
 
     @Mock
     private PersonWithSignificantControlValidatorStrategy personWithSignificantControlValidatorStrategy;
-
-    @Mock
-    private PartnershipService partnershipService;
 
     @Captor
     private ArgumentCaptor<PersonWithSignificantControlDao> pscDaoArgumentCaptor;
@@ -347,13 +345,12 @@ class PersonWithSignificantControlServiceTest {
     }
 
     @Test
-    void testDeletePersonWithSignificantControlSuccessAndClearsPartnershipFlag() throws ServiceException {
+    void testDeletePersonWithSignificantControlSuccess() throws ServiceException {
         PersonWithSignificantControlDao existingDao = new PersonWithSignificantControlBuilder().relevantLegalEntityDao();
         var pscUri = String.format(URL_GET_PERSON_WITH_SIGNIFICANT_CONTROL, TRANSACTION.getId(), PSC_ID);
 
         when(repository.findById(PSC_ID)).thenReturn(Optional.of(existingDao));
         when(transactionService.isTransactionLinkedToResource(TRANSACTION, pscUri, FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL)).thenReturn(true);
-        when(repository.countByTransactionId(TRANSACTION.getId())).thenReturn(0L);
 
         personWithSignificantControlService.deletePersonWithSignificantControl(TRANSACTION, PSC_ID, REQUEST_ID);
 
@@ -361,23 +358,15 @@ class PersonWithSignificantControlServiceTest {
         verify(transactionService, times(1)).isTransactionLinkedToResource(TRANSACTION, pscUri, FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL);
         verify(repository, times(1)).deleteById(PSC_ID);
         verify(transactionService, times(1)).deleteTransactionResource(TRANSACTION.getId(), pscUri, REQUEST_ID);
-        verify(partnershipService, times(1)).clearHasPersonWithSignificantControl(TRANSACTION, REQUEST_ID);
     }
 
-    @Test
-    void testDeletePersonWithSignificantControlWhenOthersRemainDoesNotClearPartnershipFlag() throws ServiceException {
-        PersonWithSignificantControlDao existingDao = new PersonWithSignificantControlBuilder().relevantLegalEntityDao();
-        var pscUri = String.format(URL_GET_PERSON_WITH_SIGNIFICANT_CONTROL, TRANSACTION.getId(), PSC_ID);
+    @ParameterizedTest
+    @ValueSource(longs = {0, 1, 2})
+    void testHasPersonsWithSignificantControl(long count) {
+        when(repository.countByTransactionId(TRANSACTION.getId())).thenReturn(count);
 
-        when(repository.findById(PSC_ID)).thenReturn(Optional.of(existingDao));
-        when(transactionService.isTransactionLinkedToResource(TRANSACTION, pscUri, FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL)).thenReturn(true);
-        when(repository.countByTransactionId(TRANSACTION.getId())).thenReturn(1L);
-
-        personWithSignificantControlService.deletePersonWithSignificantControl(TRANSACTION, PSC_ID, REQUEST_ID);
-
-        verify(repository, times(1)).deleteById(PSC_ID);
-        verify(transactionService, times(1)).deleteTransactionResource(TRANSACTION.getId(), pscUri, REQUEST_ID);
-        verify(partnershipService, never()).clearHasPersonWithSignificantControl(any(), any());
+        assertEquals(count > 0, personWithSignificantControlService.hasPersonsWithSignificantControl(TRANSACTION));
+        verify(repository).countByTransactionId(TRANSACTION.getId());
     }
 
     @Test
