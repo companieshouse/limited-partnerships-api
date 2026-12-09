@@ -374,6 +374,7 @@ class PersonWithSignificantControlServiceTest {
     @ParameterizedTest
     @CsvSource(value = {"false,1,true", "false,0,false", "true,1,false", "null,1,false"}, nullValues = "null")
     void testIsFalseWithExistingPersonsWithSignificantControl(Boolean hasPersonWithSignificantControl, long count, boolean expected) {
+        // lenient because the repository isn't queried when the answer isn't false (short-circuit), which strict stubs would flag as unnecessary
         lenient().when(repository.countByTransactionId(TRANSACTION.getId())).thenReturn(count);
 
         assertEquals(expected, personWithSignificantControlService.isFalseWithExistingPersonsWithSignificantControl(hasPersonWithSignificantControl, TRANSACTION));
