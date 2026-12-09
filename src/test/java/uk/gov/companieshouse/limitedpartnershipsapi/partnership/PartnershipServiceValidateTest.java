@@ -22,6 +22,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode;
 import java.time.LocalDate;
 import java.util.List;
 
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR;
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -63,7 +64,7 @@ class PartnershipServiceValidateTest {
         List<ValidationStatusError> results = service.validateStatus(transaction);
 
         // then
-        checkForError(results, LimitedPartnershipValidator.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR, "data.hasPersonWithSignificantControl");
+        checkForError(results, HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR, "data.hasPersonWithSignificantControl");
         assertEquals(1, results.size());
     }
 

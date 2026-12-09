@@ -123,7 +123,7 @@ public class PartnershipService {
 
         patchMapper.update(partnershipPatchDto, lpSubmissionDto.getData());
 
-        limitedPartnershipValidator.validateUpdate(lpSubmissionDto, transaction);
+        limitedPartnershipValidator.validateUpdate(lpSubmissionDto, partnershipPatchDto, transaction);
 
         var lpSubmissionDaoAfterPatch = mapper.dtoToDao(lpSubmissionDto);
 

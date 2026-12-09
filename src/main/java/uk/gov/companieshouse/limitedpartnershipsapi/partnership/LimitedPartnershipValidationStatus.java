@@ -10,7 +10,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.DataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Jurisdiction;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipType;
-import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlRepository;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode;
 import uk.gov.companieshouse.limitedpartnershipsapi.validator.ValidationStatus;
 
@@ -20,6 +20,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import static uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode.REGISTRATION;
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.SCOTTISH_PARTNERSHIP_TYPES;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.WELSH_NAME_ENDINGS;
 
@@ -27,15 +28,15 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.WELSH
 public class LimitedPartnershipValidationStatus {
 	private final Validator validator;
 	private final ValidationStatus validationStatus;
-	private final PersonWithSignificantControlRepository personWithSignificantControlRepository;
+	private final PersonWithSignificantControlService personWithSignificantControlService;
 
 	@Autowired
 	public LimitedPartnershipValidationStatus(Validator validator,
 											  ValidationStatus validationStatus,
-											  PersonWithSignificantControlRepository personWithSignificantControlRepository) {
+											  PersonWithSignificantControlService personWithSignificantControlService) {
 		this.validator = validator;
 		this.validationStatus = validationStatus;
-		this.personWithSignificantControlRepository = personWithSignificantControlRepository;
+		this.personWithSignificantControlService = personWithSignificantControlService;
 	}
 
 	public List<ValidationStatusError> validate(PartnershipDto partnershipDto, Transaction transaction) {
@@ -166,10 +167,10 @@ public class LimitedPartnershipValidationStatus {
 					"This type of partnership can not have a person with significant control",
 					errorLocation));
 		}
-		if (Boolean.FALSE.equals(dataDto.getHasPersonWithSignificantControl())
-				&& personWithSignificantControlRepository.countByTransactionId(transaction.getId()) > 0) {
+		if (personWithSignificantControlService.isFalseWithExistingPersonsWithSignificantControl(
+				dataDto.getHasPersonWithSignificantControl(), transaction)) {
 			errorsList.add(validationStatus.createValidationStatusError(
-					LimitedPartnershipValidator.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR,
+					HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR,
 					errorLocation));
 		}
 	}

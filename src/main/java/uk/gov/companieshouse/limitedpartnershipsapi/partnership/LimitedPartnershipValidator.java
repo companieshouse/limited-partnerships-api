@@ -15,34 +15,35 @@ import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
 import uk.gov.companieshouse.limitedpartnershipsapi.limitedpartner.dto.LimitedPartnerDataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.DataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipPatchDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Jurisdiction;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipType;
-import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlRepository;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 
 import java.time.LocalDate;
 import java.util.Set;
 
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.SCOTTISH_PARTNERSHIP_TYPES;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.WELSH_NAME_ENDINGS;
 
 @Component
 public class LimitedPartnershipValidator {
     private static final String CLASS_NAME = DataDto.class.getName();
-    public static final String HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR = "Has person with significant control cannot be false when persons with significant control have already been added";
 
     private final Validator validator;
     private final CompanyService companyService;
-    private final PersonWithSignificantControlRepository personWithSignificantControlRepository;
+    private final PersonWithSignificantControlService personWithSignificantControlService;
 
     @Autowired
     public LimitedPartnershipValidator(Validator validator,
                                        CompanyService companyService,
-                                       PersonWithSignificantControlRepository personWithSignificantControlRepository) {
+                                       PersonWithSignificantControlService personWithSignificantControlService) {
         this.validator = validator;
         this.companyService = companyService;
-        this.personWithSignificantControlRepository = personWithSignificantControlRepository;
+        this.personWithSignificantControlService = personWithSignificantControlService;
     }
 
     public void validatePartial(PartnershipDto partnershipDto, FilingMode filingMode) throws NoSuchMethodException, MethodArgumentNotValidException {
@@ -60,7 +61,7 @@ public class LimitedPartnershipValidator {
         }
     }
 
-    public void validateUpdate(PartnershipDto partnershipDto, Transaction transaction) throws NoSuchMethodException, MethodArgumentNotValidException, ServiceException {
+    public void validateUpdate(PartnershipDto partnershipDto, PartnershipPatchDto partnershipPatchDto, Transaction transaction) throws NoSuchMethodException, MethodArgumentNotValidException, ServiceException {
         MethodParameter methodParameter = new MethodParameter(LimitedPartnerDataDto.class.getConstructor(), -1);
         BindingResult bindingResult = new BeanPropertyBindingResult(partnershipDto, LimitedPartnerDataDto.class.getName());
 
@@ -72,16 +73,17 @@ public class LimitedPartnershipValidator {
         validateJurisdiction(partnershipDto, filingMode, bindingResult);
 
         validateDateOfUpdate(transaction, partnershipDto, bindingResult);
-        validateHasPersonWithSignificantControl(transaction, partnershipDto, bindingResult);
+        validateHasPersonWithSignificantControl(transaction, partnershipPatchDto, bindingResult);
 
         if (bindingResult.hasErrors()) {
             throw new MethodArgumentNotValidException(methodParameter, bindingResult);
         }
     }
 
-    private void validateHasPersonWithSignificantControl(Transaction transaction, PartnershipDto partnershipDto, BindingResult bindingResult) {
-        if (Boolean.FALSE.equals(partnershipDto.getData().getHasPersonWithSignificantControl())
-                && personWithSignificantControlRepository.countByTransactionId(transaction.getId()) > 0) {
+    // Only checked when the PATCH itself sets the field, so unrelated PATCHes aren't blocked by the existing stored value
+    private void validateHasPersonWithSignificantControl(Transaction transaction, PartnershipPatchDto partnershipPatchDto, BindingResult bindingResult) {
+        if (personWithSignificantControlService.isFalseWithExistingPersonsWithSignificantControl(
+                partnershipPatchDto.getHasPersonWithSignificantControl(), transaction)) {
             addError("data.hasPersonWithSignificantControl", HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR, bindingResult);
         }
     }

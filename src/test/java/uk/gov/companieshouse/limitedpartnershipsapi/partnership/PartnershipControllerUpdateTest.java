@@ -29,7 +29,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dao.PartnershipD
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Jurisdiction;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipNameEnding;
-import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlRepository;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.TransactionService;
@@ -83,7 +83,7 @@ class PartnershipControllerUpdateTest {
     private IncorporationRepository incorporationRepository;
 
     @MockitoBean
-    private PersonWithSignificantControlRepository personWithSignificantControlRepository;
+    private PersonWithSignificantControlService personWithSignificantControlService;
 
     @MockitoBean
     private TransactionService transactionService;
@@ -298,7 +298,7 @@ class PartnershipControllerUpdateTest {
     @Test
     void UpdateHasPersonWithSignificantControlFalseShouldReturn400IfPscsExist() throws Exception {
         mocks();
-        when(personWithSignificantControlRepository.countByTransactionId(transaction.getId())).thenReturn(1L);
+        mockHasPersonsWithSignificantControl(true);
 
         String body = "{ \"has_person_with_significant_control\" : false }";
 
@@ -318,7 +318,7 @@ class PartnershipControllerUpdateTest {
     @Test
     void UpdateHasPersonWithSignificantControlFalseShouldReturn200IfNoPscsExist() throws Exception {
         mocks();
-        when(personWithSignificantControlRepository.countByTransactionId(transaction.getId())).thenReturn(0L);
+        mockHasPersonsWithSignificantControl(false);
 
         String body = "{ \"has_person_with_significant_control\" : false }";
 
@@ -334,7 +334,7 @@ class PartnershipControllerUpdateTest {
     @Test
     void UpdateHasPersonWithSignificantControlTrueShouldReturn200IfPscsExist() throws Exception {
         mocks();
-        when(personWithSignificantControlRepository.countByTransactionId(transaction.getId())).thenReturn(1L);
+        mockHasPersonsWithSignificantControl(true);
 
         String body = "{ \"has_person_with_significant_control\" : true }";
 
@@ -345,6 +345,31 @@ class PartnershipControllerUpdateTest {
                         .requestAttr("transaction", transaction)
                         .content(body))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void UpdateUnrelatedFieldShouldReturn200IfStoredHasPersonWithSignificantControlIsFalseAndPscsExist() throws Exception {
+        PartnershipDao partnershipDao = new PartnershipBuilder().buildDao();
+        partnershipDao.getData().setHasPersonWithSignificantControl(false);
+        mocks(partnershipDao);
+        mockHasPersonsWithSignificantControl(true);
+
+        String body = "{ \"partnership_name\" : \"Updated Name\" }";
+
+        mockMvc.perform(patch(PARTNERSHIP_PATCH_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .characterEncoding(StandardCharsets.UTF_8)
+                        .headers(httpHeaders)
+                        .requestAttr("transaction", transaction)
+                        .content(body))
+                .andExpect(status().isOk());
+
+        verify(partnershipRepository).save(any());
+    }
+
+    private void mockHasPersonsWithSignificantControl(boolean hasPscs) {
+        when(personWithSignificantControlService.isFalseWithExistingPersonsWithSignificantControl(any(), any())).thenCallRealMethod();
+        when(personWithSignificantControlService.hasPersonsWithSignificantControl(transaction)).thenReturn(hasPscs);
     }
 
     private void mocks(PartnershipDao partnershipDao) throws ServiceException {

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
@@ -41,6 +42,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -367,6 +369,14 @@ class PersonWithSignificantControlServiceTest {
 
         assertEquals(count > 0, personWithSignificantControlService.hasPersonsWithSignificantControl(TRANSACTION));
         verify(repository).countByTransactionId(TRANSACTION.getId());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"false,1,true", "false,0,false", "true,1,false", "null,1,false"}, nullValues = "null")
+    void testIsFalseWithExistingPersonsWithSignificantControl(Boolean hasPersonWithSignificantControl, long count, boolean expected) {
+        lenient().when(repository.countByTransactionId(TRANSACTION.getId())).thenReturn(count);
+
+        assertEquals(expected, personWithSignificantControlService.isFalseWithExistingPersonsWithSignificantControl(hasPersonWithSignificantControl, TRANSACTION));
     }
 
     @Test
