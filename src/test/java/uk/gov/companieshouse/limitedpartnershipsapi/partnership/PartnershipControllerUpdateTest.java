@@ -318,6 +318,7 @@ class PartnershipControllerUpdateTest {
     @Test
     void UpdateHasPersonWithSignificantControlFalseShouldReturn200IfNoPscsExist() throws Exception {
         mocks();
+        when(personWithSignificantControlService.isFalseWithExistingPersonsWithSignificantControl(false, transaction)).thenReturn(false);
 
         String body = "{ \"has_person_with_significant_control\" : false }";
 
