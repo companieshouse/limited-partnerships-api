@@ -69,6 +69,25 @@ class PartnershipServiceValidateTest {
     }
 
     @ParameterizedTest
+    @EnumSource(value = PartnershipType.class, names = {"LP", "PFLP"})
+    void shouldOnlyReturnCannotHavePscErrorWhenHasPscIsFalseAndPscsExistForNonScottishTypes(PartnershipType partnershipType) throws ServiceException {
+        // given
+        PartnershipDao limitedPartnershipSubmissionDao = createDao(partnershipType);
+        setupPartnershipTypeSpecificFields(limitedPartnershipSubmissionDao, partnershipType);
+        limitedPartnershipSubmissionDao.getData().setHasPersonWithSignificantControl(false);
+
+        when(repository.findByTransactionId(transaction.getId())).thenReturn(List.of(limitedPartnershipSubmissionDao));
+        when(personWithSignificantControlRepository.countByTransactionId(transaction.getId())).thenReturn(1L);
+
+        // when
+        List<ValidationStatusError> results = service.validateStatus(transaction);
+
+        // then
+        checkForError(results, "This type of partnership can not have a person with significant control", "data.hasPersonWithSignificantControl");
+        assertEquals(1, results.size());
+    }
+
+    @ParameterizedTest
     @EnumSource(value = PartnershipType.class, names = {"SLP", "SPFLP"})
     void shouldNotReturnErrorWhenHasPscIsTrueAndPscsExist(PartnershipType partnershipType) throws ServiceException {
         // given

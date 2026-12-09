@@ -167,7 +167,8 @@ public class LimitedPartnershipValidationStatus {
 					"This type of partnership can not have a person with significant control",
 					errorLocation));
 		}
-		if (personWithSignificantControlService.isFalseWithExistingPersonsWithSignificantControl(
+		if (SCOTTISH_PARTNERSHIP_TYPES.contains(partnershipType)
+				&& personWithSignificantControlService.isFalseWithExistingPersonsWithSignificantControl(
 				dataDto.getHasPersonWithSignificantControl(), transaction)) {
 			errorsList.add(validationStatus.createValidationStatusError(
 					HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR,
