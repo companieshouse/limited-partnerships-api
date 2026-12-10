@@ -182,10 +182,6 @@ public class PersonWithSignificantControlService {
         return repository.countByTransactionId(transaction.getId()) > 0;
     }
 
-    public boolean shouldHavePersonWithSignificantControl(Boolean hasPersonWithSignificantControl, Transaction transaction) {
-        return Boolean.FALSE.equals(hasPersonWithSignificantControl) && hasPersonsWithSignificantControl(transaction);
-    }
-
     public List<ValidationStatusError> validatePersonsWithSignificantControl(Transaction transaction, PartnershipDto partnershipDto) throws ServiceException {
         List<PersonWithSignificantControlDto> personsWithSignificantControl = repository.findAllByTransactionIdOrderByUpdatedAtDesc(
                 transaction.getId()).stream().map(mapper::daoToDto).toList();
