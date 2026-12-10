@@ -29,6 +29,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.exception.GlobalExceptionHan
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ResourceNotFoundException;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.LimitedPartnershipValidator;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipUpdateContext;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipController;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
@@ -37,6 +38,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Jurisdicti
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipNameEnding;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipType;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.Term;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
@@ -98,7 +100,7 @@ class PartnershipControllerUpdateTest {
     void setUp() {
         companyService = mock(CompanyService.class);
         limitedPartnershipValidator = new LimitedPartnershipValidator(
-                Validation.buildDefaultValidatorFactory().getValidator(), companyService);
+                Validation.buildDefaultValidatorFactory().getValidator(), companyService, mock(PersonWithSignificantControlService.class));
 
         httpHeaders = new HttpHeaders();
         httpHeaders.add("ERIC-Access-Token", "passthrough");
@@ -160,7 +162,7 @@ class PartnershipControllerUpdateTest {
             PartnershipDto partnershipDto = new PartnershipBuilder()
                     .withDateOfUpdate(sentPatchDto.getDateOfUpdate())
                     .buildDto();
-            limitedPartnershipValidator.validateUpdate(partnershipDto, transaction);
+            limitedPartnershipValidator.validateUpdate(new PartnershipUpdateContext(partnershipDto, sentPatchDto, transaction));
             return null;
         }).when(partnershipService)
                 .updateLimitedPartnership(eq(transaction), eq(SUBMISSION_ID), any(PartnershipPatchDto.class), eq(REQUEST_ID), eq(USER_ID));
@@ -186,7 +188,7 @@ class PartnershipControllerUpdateTest {
                     .withNameEnding(sentPatchDto.getNameEnding())
                     .withJurisdiction(sentPatchDto.getJurisdiction())
                     .buildDto();
-            limitedPartnershipValidator.validateUpdate(partnershipDto, transaction);
+            limitedPartnershipValidator.validateUpdate(new PartnershipUpdateContext(partnershipDto, sentPatchDto, transaction));
             return null;
         }).when(partnershipService)
                 .updateLimitedPartnership(eq(transaction), eq(SUBMISSION_ID), any(PartnershipPatchDto.class), eq(REQUEST_ID), eq(USER_ID));
@@ -403,7 +405,7 @@ class PartnershipControllerUpdateTest {
                 .withTerm(sentPatchDto.getTerm())
                 .withSicCodes(sentPatchDto.getSicCodes())
                 .buildDto();
-            limitedPartnershipValidator.validateUpdate(partnershipDto, transaction);
+            limitedPartnershipValidator.validateUpdate(new PartnershipUpdateContext(partnershipDto, sentPatchDto, transaction));
             return null;
         }).when(partnershipService)
             .updateLimitedPartnership(eq(transaction), eq(SUBMISSION_ID), any(PartnershipPatchDto.class), eq(REQUEST_ID), eq(USER_ID));

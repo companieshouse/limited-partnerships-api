@@ -11,10 +11,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
+import uk.gov.companieshouse.limitedpartnershipsapi.builder.PartnershipBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.PersonWithSignificantControlBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ResourceNotFoundException;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlSubmissionCreatedResponseDto;
@@ -47,6 +50,12 @@ class PersonWithSignificantControlControllerTest {
 
     @Mock
     private PersonWithSignificantControlService personWithSignificantControlService;
+
+    @Mock
+    private PartnershipService partnershipService;
+
+    @Mock
+    private PersonWithSignificantControlDeletionService personWithSignificantControlDeletionService;
 
     private final Transaction transaction = new TransactionBuilder()
             .withKindAndUri(
@@ -85,11 +94,10 @@ class PersonWithSignificantControlControllerTest {
 
     @Test
     void testCreatePersonWithSignificantControlReturnsSuccess() throws Exception {
+        PartnershipDto partnershipDto = new PartnershipBuilder().buildDto();
+        when(partnershipService.getLimitedPartnership(transaction)).thenReturn(partnershipDto);
         when(personWithSignificantControlService.createPersonWithSignificantControl(
-                eq(transaction),
-                any(PersonWithSignificantControlDto.class),
-                eq(REQUEST_ID),
-                eq(USER_ID)))
+                new PersonWithSignificantControlCreateContext(transaction, personWithSignificantControlDto, partnershipDto, REQUEST_ID, USER_ID)))
                 .thenReturn(PERSON_WITH_SIGNIFICANT_CONTROL_ID);
 
         var response = personWithSignificantControlController.createPersonWithSignificantControl(
@@ -111,11 +119,10 @@ class PersonWithSignificantControlControllerTest {
     @Test
     void testCreatePersonWithSignificantControlThrowsServiceException() throws ServiceException, MethodArgumentNotValidException, NoSuchMethodException {
         ServiceException exception = new ServiceException("Test");
+        PartnershipDto partnershipDto = new PartnershipBuilder().buildDto();
+        when(partnershipService.getLimitedPartnership(transaction)).thenReturn(partnershipDto);
         doThrow(exception).when(personWithSignificantControlService).createPersonWithSignificantControl(
-                eq(transaction),
-                any(PersonWithSignificantControlDto.class),
-                eq(REQUEST_ID),
-                eq(USER_ID));
+                new PersonWithSignificantControlCreateContext(transaction, personWithSignificantControlDto, partnershipDto, REQUEST_ID, USER_ID));
 
         assertThrows(ServiceException.class, () -> personWithSignificantControlController.createPersonWithSignificantControl(
                 transaction,
@@ -156,7 +163,16 @@ class PersonWithSignificantControlControllerTest {
                 REQUEST_ID);
 
         assertEquals(HttpStatus.NO_CONTENT.value(), response.getStatusCode().value());
-        verify(personWithSignificantControlService).deletePersonWithSignificantControl(transaction, PERSON_WITH_SIGNIFICANT_CONTROL_ID, REQUEST_ID);
+        verify(personWithSignificantControlDeletionService).deletePersonWithSignificantControl(transaction, PERSON_WITH_SIGNIFICANT_CONTROL_ID, REQUEST_ID);
+    }
+
+    @Test
+    void testDeletePersonWithSignificantControlPropagatesFailure() throws ServiceException {
+        doThrow(new ServiceException("Deletion failed")).when(personWithSignificantControlDeletionService)
+                .deletePersonWithSignificantControl(transaction, PERSON_WITH_SIGNIFICANT_CONTROL_ID, REQUEST_ID);
+
+        assertThrows(ServiceException.class, () -> personWithSignificantControlController.deletePersonWithSignificantControl(
+                transaction, PERSON_WITH_SIGNIFICANT_CONTROL_ID, REQUEST_ID));
     }
 
     @Test

@@ -4,6 +4,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.api.model.validationstatus.ValidationStatusError;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.DataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
@@ -27,13 +28,15 @@ public class LimitedPartnershipValidationStatus {
 	private final ValidationStatus validationStatus;
 
 	@Autowired
-	public LimitedPartnershipValidationStatus(Validator validator, ValidationStatus validationStatus) {
+	public LimitedPartnershipValidationStatus(Validator validator,
+											  ValidationStatus validationStatus) {
 		this.validator = validator;
 		this.validationStatus = validationStatus;
 	}
 
-	public List<ValidationStatusError> validate(PartnershipDto partnershipDto, FilingMode filingMode) {
+	public List<ValidationStatusError> validate(PartnershipDto partnershipDto, Transaction transaction) {
 		List<ValidationStatusError> errorsList = new ArrayList<>();
+		FilingMode filingMode = FilingMode.fromDescription(transaction.getFilingMode());
 
 		validateDtoAndJourney(partnershipDto, filingMode, errorsList);
 		checkCommonFields(partnershipDto, filingMode, errorsList);

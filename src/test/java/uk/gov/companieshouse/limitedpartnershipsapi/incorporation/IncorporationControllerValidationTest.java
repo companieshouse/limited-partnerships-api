@@ -17,6 +17,7 @@ import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.GeneralPartnerBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.LimitedPartnerBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.PartnershipBuilder;
+import uk.gov.companieshouse.limitedpartnershipsapi.builder.PersonWithSignificantControlBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.config.InterceptorConfig;
 import uk.gov.companieshouse.limitedpartnershipsapi.generalpartner.GeneralPartnerRepository;
@@ -24,6 +25,8 @@ import uk.gov.companieshouse.limitedpartnershipsapi.generalpartner.dao.GeneralPa
 import uk.gov.companieshouse.limitedpartnershipsapi.incorporation.dao.IncorporationDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.limitedpartner.LimitedPartnerRepository;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipRepository;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dao.PartnershipDao;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.enums.PartnershipType;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlRepository;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
@@ -42,6 +45,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.ErrorMessages.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.TRANSACTION_KEY;
 
 @SpringBootTest
@@ -200,6 +204,34 @@ class IncorporationControllerValidationTest {
                     .andExpect(jsonPath("$.['errors']").value(containsInAnyOrder(
                             allOf(hasEntry("location", "general_partners"), hasEntry("error", "At least one general partner is required")),
                             allOf(hasEntry("location", "limited_partners"), hasEntry("error", "At least one limited partner is required"))
+                    )));
+        }
+
+        @Test
+        void shouldReturn200AndErrorIfHasPscIsFalseButPscsExist() throws Exception {
+            PartnershipDao partnershipDao = new PartnershipBuilder()
+                    .withPartnershipType(PartnershipType.SLP)
+                    .withAddresses()
+                    .buildDao();
+            partnershipDao.getData().setHasPersonWithSignificantControl(false);
+
+            when(transactionService.doesTransactionHaveALimitedPartnership(any(), any())).thenReturn(true);
+            when(partnershipRepository.findByTransactionId(any())).thenReturn(List.of(partnershipDao));
+            when(generalPartnerRepository.findAllByTransactionIdOrderByUpdatedAtDesc(any())).thenReturn(List.of(new GeneralPartnerBuilder().personDao()));
+            when(limitedPartnerRepository.findAllByTransactionIdOrderByUpdatedAtDesc(any())).thenReturn(List.of(new LimitedPartnerBuilder().personDao()));
+            when(personWithSignificantControlRepository.findAllByTransactionIdOrderByUpdatedAtDesc(any()))
+                    .thenReturn(List.of(new PersonWithSignificantControlBuilder().relevantLegalEntityDao()));
+
+            mockMvc.perform(get(VALIDATE_STATUS_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .characterEncoding(StandardCharsets.UTF_8)
+                            .headers(httpHeaders)
+                            .requestAttr("transaction", transaction)
+                            .content(""))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("is_valid").value("false"))
+                    .andExpect(jsonPath("$.['errors']").value(containsInAnyOrder(
+                            allOf(hasEntry("location", "data.hasPersonWithSignificantControl"), hasEntry("error", HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR))
                     )));
         }
 

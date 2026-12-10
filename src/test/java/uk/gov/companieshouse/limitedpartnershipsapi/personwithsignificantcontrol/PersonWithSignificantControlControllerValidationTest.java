@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,11 +18,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import uk.gov.companieshouse.api.interceptor.TransactionInterceptor;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
+import uk.gov.companieshouse.limitedpartnershipsapi.builder.PartnershipBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.PersonWithSignificantControlBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.config.JacksonConfig;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.GlobalExceptionHandler;
+import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dao.PersonWithSignificantControlDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dao.PersonWithSignificantControlDataDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.enums.PersonWithSignificantControlType;
@@ -45,6 +49,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -52,12 +57,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL;
-import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.INVALID_CHARACTERS_MESSAGE;
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.ErrorMessages.INVALID_CHARACTERS_MESSAGE;
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.ErrorMessages.PSC_CANNOT_BE_ADDED_WHEN_HAS_PSC_FALSE_ERROR;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_GET_PERSON_WITH_SIGNIFICANT_CONTROL;
 
 @ContextConfiguration(classes = {
     PersonWithSignificantControlController.class,
     PersonWithSignificantControlService.class,
+    PersonWithSignificantControlValidationStatus.class,
+    PersonWithSignificantControlDeletionService.class,
     ValidationStatus.class,
     PersonWithSignificantControlMapperImpl.class,
     GlobalExceptionHandler.class,
@@ -111,11 +119,65 @@ class PersonWithSignificantControlControllerValidationTest {
     private CostsService costsService;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws ServiceException {
         httpHeaders = new HttpHeaders();
         httpHeaders.add("ERIC-Access-Token", "passthrough");
         httpHeaders.add("X-Request-Id", "123");
         httpHeaders.add("ERIC-Identity", "123");
+
+        when(partnershipService.getLimitedPartnership(transaction)).thenReturn(new PartnershipBuilder().buildDto());
+    }
+
+    @Nested
+    class HasPersonWithSignificantControlFalse {
+        private static final String JSON_RLE = """
+            {
+                "data": {
+                    "kind": "limited-partnership#person-with-significant-control",
+                    "type": "RELEVANT_LEGAL_ENTITY",
+                    "legal_entity_name": "asasd",
+                    "legal_form": "dsfs",
+                    "governing_law": "sadsad",
+                    "entered_on_register": false
+                }
+            }""";
+
+        @Test
+        void shouldReturn400AndNotCreatePscIfHasPersonWithSignificantControlIsFalse() throws Exception {
+            PartnershipDto partnershipDto = new PartnershipBuilder().buildDto();
+            partnershipDto.getData().setHasPersonWithSignificantControl(false);
+            when(partnershipService.getLimitedPartnership(transaction)).thenReturn(partnershipDto);
+
+            mockMvc.perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .characterEncoding(StandardCharsets.UTF_8)
+                            .headers(httpHeaders)
+                            .requestAttr("transaction", transaction)
+                            .content(JSON_RLE))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.['errors'].['data.hasPersonWithSignificantControl']")
+                            .value(PSC_CANNOT_BE_ADDED_WHEN_HAS_PSC_FALSE_ERROR));
+
+            verify(repository, never()).insert((PersonWithSignificantControlDao) any());
+        }
+
+        @ParameterizedTest
+        @NullSource
+        @ValueSource(booleans = true)
+        void shouldReturn201IfHasPersonWithSignificantControlIsNotFalse(Boolean hasPersonWithSignificantControl) throws Exception {
+            mocksRle();
+            PartnershipDto partnershipDto = new PartnershipBuilder().buildDto();
+            partnershipDto.getData().setHasPersonWithSignificantControl(hasPersonWithSignificantControl);
+            when(partnershipService.getLimitedPartnership(transaction)).thenReturn(partnershipDto);
+
+            mockMvc.perform(post(BASE_URL)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .characterEncoding(StandardCharsets.UTF_8)
+                            .headers(httpHeaders)
+                            .requestAttr("transaction", transaction)
+                            .content(JSON_RLE))
+                    .andExpect(status().isCreated());
+        }
     }
 
     // RLE
