@@ -61,7 +61,11 @@ public class LimitedPartnershipValidator {
         }
     }
 
-    public void validateUpdate(PartnershipDto partnershipDto, PartnershipPatchDto partnershipPatchDto, Transaction transaction) throws NoSuchMethodException, MethodArgumentNotValidException, ServiceException {
+    public void validateUpdate(PartnershipUpdateContext context) throws NoSuchMethodException, MethodArgumentNotValidException, ServiceException {
+        PartnershipDto partnershipDto = context.partnershipDto();
+        PartnershipPatchDto partnershipPatchDto = context.partnershipPatchDto();
+        Transaction transaction = context.transaction();
+
         MethodParameter methodParameter = new MethodParameter(LimitedPartnerDataDto.class.getConstructor(), -1);
         BindingResult bindingResult = new BeanPropertyBindingResult(partnershipDto, LimitedPartnerDataDto.class.getName());
 

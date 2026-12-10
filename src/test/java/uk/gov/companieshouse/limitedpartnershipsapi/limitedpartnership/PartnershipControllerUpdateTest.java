@@ -29,6 +29,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.exception.GlobalExceptionHan
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ResourceNotFoundException;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.LimitedPartnershipValidator;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipUpdateContext;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipController;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
@@ -161,7 +162,7 @@ class PartnershipControllerUpdateTest {
             PartnershipDto partnershipDto = new PartnershipBuilder()
                     .withDateOfUpdate(sentPatchDto.getDateOfUpdate())
                     .buildDto();
-            limitedPartnershipValidator.validateUpdate(partnershipDto, sentPatchDto, transaction);
+            limitedPartnershipValidator.validateUpdate(new PartnershipUpdateContext(partnershipDto, sentPatchDto, transaction));
             return null;
         }).when(partnershipService)
                 .updateLimitedPartnership(eq(transaction), eq(SUBMISSION_ID), any(PartnershipPatchDto.class), eq(REQUEST_ID), eq(USER_ID));
@@ -187,7 +188,7 @@ class PartnershipControllerUpdateTest {
                     .withNameEnding(sentPatchDto.getNameEnding())
                     .withJurisdiction(sentPatchDto.getJurisdiction())
                     .buildDto();
-            limitedPartnershipValidator.validateUpdate(partnershipDto, sentPatchDto, transaction);
+            limitedPartnershipValidator.validateUpdate(new PartnershipUpdateContext(partnershipDto, sentPatchDto, transaction));
             return null;
         }).when(partnershipService)
                 .updateLimitedPartnership(eq(transaction), eq(SUBMISSION_ID), any(PartnershipPatchDto.class), eq(REQUEST_ID), eq(USER_ID));
@@ -404,7 +405,7 @@ class PartnershipControllerUpdateTest {
                 .withTerm(sentPatchDto.getTerm())
                 .withSicCodes(sentPatchDto.getSicCodes())
                 .buildDto();
-            limitedPartnershipValidator.validateUpdate(partnershipDto, sentPatchDto, transaction);
+            limitedPartnershipValidator.validateUpdate(new PartnershipUpdateContext(partnershipDto, sentPatchDto, transaction));
             return null;
         }).when(partnershipService)
             .updateLimitedPartnership(eq(transaction), eq(SUBMISSION_ID), any(PartnershipPatchDto.class), eq(REQUEST_ID), eq(USER_ID));
