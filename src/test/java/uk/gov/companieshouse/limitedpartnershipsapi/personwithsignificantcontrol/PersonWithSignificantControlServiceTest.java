@@ -380,7 +380,7 @@ class PersonWithSignificantControlServiceTest {
         // lenient because the repository isn't queried when the answer isn't false (short-circuit), which strict stubs would flag as unnecessary
         lenient().when(repository.countByTransactionId(TRANSACTION.getId())).thenReturn(count);
 
-        assertEquals(expected, personWithSignificantControlService.isHasPersonWithSignificantControlFalseButPscsExist(hasPersonWithSignificantControl, TRANSACTION));
+        assertEquals(expected, personWithSignificantControlService.shouldHavePersonWithSignificantControl(hasPersonWithSignificantControl, TRANSACTION));
     }
 
     @Test

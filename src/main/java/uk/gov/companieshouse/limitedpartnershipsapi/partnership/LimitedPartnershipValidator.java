@@ -86,7 +86,7 @@ public class LimitedPartnershipValidator {
 
     // Only checked when the PATCH itself sets the field, so unrelated PATCHes aren't blocked by the existing stored value
     private void validateHasPersonWithSignificantControl(Transaction transaction, PartnershipPatchDto partnershipPatchDto, BindingResult bindingResult) {
-        if (personWithSignificantControlService.isHasPersonWithSignificantControlFalseButPscsExist(
+        if (personWithSignificantControlService.shouldHavePersonWithSignificantControl(
                 partnershipPatchDto.getHasPersonWithSignificantControl(), transaction)) {
             addError("data.hasPersonWithSignificantControl", HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR, bindingResult);
         }

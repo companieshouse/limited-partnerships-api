@@ -182,7 +182,7 @@ public class PersonWithSignificantControlService {
         return repository.countByTransactionId(transaction.getId()) > 0;
     }
 
-    public boolean isHasPersonWithSignificantControlFalseButPscsExist(Boolean hasPersonWithSignificantControl, Transaction transaction) {
+    public boolean shouldHavePersonWithSignificantControl(Boolean hasPersonWithSignificantControl, Transaction transaction) {
         return Boolean.FALSE.equals(hasPersonWithSignificantControl) && hasPersonsWithSignificantControl(transaction);
     }
 

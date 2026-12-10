@@ -298,7 +298,7 @@ class PartnershipControllerUpdateTest {
     @Test
     void UpdateHasPersonWithSignificantControlFalseShouldReturn400IfPscsExist() throws Exception {
         mocks();
-        when(personWithSignificantControlService.isHasPersonWithSignificantControlFalseButPscsExist(false, transaction)).thenReturn(true);
+        when(personWithSignificantControlService.shouldHavePersonWithSignificantControl(false, transaction)).thenReturn(true);
 
         String body = "{ \"has_person_with_significant_control\" : false }";
 
@@ -318,7 +318,7 @@ class PartnershipControllerUpdateTest {
     @Test
     void UpdateHasPersonWithSignificantControlFalseShouldReturn200IfNoPscsExist() throws Exception {
         mocks();
-        when(personWithSignificantControlService.isHasPersonWithSignificantControlFalseButPscsExist(false, transaction)).thenReturn(false);
+        when(personWithSignificantControlService.shouldHavePersonWithSignificantControl(false, transaction)).thenReturn(false);
 
         String body = "{ \"has_person_with_significant_control\" : false }";
 
@@ -330,7 +330,7 @@ class PartnershipControllerUpdateTest {
                         .content(body))
                 .andExpect(status().isOk());
 
-        verify(personWithSignificantControlService).isHasPersonWithSignificantControlFalseButPscsExist(false, transaction);
+        verify(personWithSignificantControlService).shouldHavePersonWithSignificantControl(false, transaction);
     }
 
     @Test
@@ -347,7 +347,7 @@ class PartnershipControllerUpdateTest {
                         .content(body))
                 .andExpect(status().isOk());
 
-        verify(personWithSignificantControlService).isHasPersonWithSignificantControlFalseButPscsExist(true, transaction);
+        verify(personWithSignificantControlService).shouldHavePersonWithSignificantControl(true, transaction);
     }
 
     @Test
@@ -355,7 +355,7 @@ class PartnershipControllerUpdateTest {
         PartnershipDao partnershipDao = new PartnershipBuilder().buildDao();
         partnershipDao.getData().setHasPersonWithSignificantControl(false);
         mocks(partnershipDao);
-        when(personWithSignificantControlService.isHasPersonWithSignificantControlFalseButPscsExist(false, transaction)).thenReturn(true);
+        when(personWithSignificantControlService.shouldHavePersonWithSignificantControl(false, transaction)).thenReturn(true);
 
         String body = "{ \"partnership_name\" : \"Updated Name\" }";
 
@@ -367,7 +367,7 @@ class PartnershipControllerUpdateTest {
                         .content(body))
                 .andExpect(status().isOk());
 
-        verify(personWithSignificantControlService).isHasPersonWithSignificantControlFalseButPscsExist(null, transaction);
+        verify(personWithSignificantControlService).shouldHavePersonWithSignificantControl(null, transaction);
         verify(partnershipRepository).save(any());
     }
 
