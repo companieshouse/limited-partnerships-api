@@ -57,17 +57,10 @@ public class Constants {
 
     // Validation rules
     public static final int MIN_SIZE = 1;
-    public static final String MIN_SIZE_MESSAGE = "must be greater than {min}";
     public static final int POSTAL_CODE_MAX_SIZE = 15;
     public static final int SHORT_MAX_SIZE = 50;
     public static final int LONG_MAX_SIZE = 160;
     public static final int PREMISES_MAX_SIZE = 200;
-    public static final String MAX_SIZE_MESSAGE = "must be less than {max}";
-    public static final String REG_EXP_FOR_ALLOWED_CHARACTERS = "^[-,.:; 0-9A-Z&@$£¥€'\"«»?!/\\\\()\\[\\]{}<>*=#%+ÀÁÂÃÄÅĀĂĄÆǼÇĆĈĊČÞĎÐÈÉÊËĒĔĖĘĚĜĞĠĢĤĦÌÍÎÏĨĪĬĮİĴĶĹĻĽĿŁÑŃŅŇŊÒÓÔÕÖØŌŎŐǾŒŔŖŘŚŜŞŠŢŤŦÙÚÛÜŨŪŬŮŰŲŴẀẂẄỲÝŶŸŹŻŽa-zſƒǺàáâãäåāăąæǽçćĉċčþďðèéêëēĕėęěĝģğġĥħìíîïĩīĭįĵķĺļľŀłñńņňŋòóôõöøōŏőǿœŕŗřśŝşšţťŧùúûüũūŭůűųŵẁẃẅỳýŷÿźżž]*$";
-
-    public static final String HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR = "Has person with significant control cannot be false when persons with significant control have already been added";
-
-    public static final String INVALID_CHARACTERS_MESSAGE = "must only include letters a to z, numbers and common special characters such as hyphens, spaces and apostrophes";
 
     public static final String LIMITED_PARTNERSHIP_FIELD = "limited_partnership";
     public static final String GENERAL_PARTNER_FIELD = "general_partners";

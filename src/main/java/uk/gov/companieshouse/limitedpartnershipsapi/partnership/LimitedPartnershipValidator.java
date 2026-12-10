@@ -25,7 +25,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyServic
 import java.time.LocalDate;
 import java.util.Set;
 
-import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR;
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.ErrorMessages.HAS_PSC_FALSE_WITH_EXISTING_PSCS_ERROR;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.SCOTTISH_PARTNERSHIP_TYPES;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.WELSH_NAME_ENDINGS;
 
