@@ -344,11 +344,7 @@ class PersonWithSignificantControlServiceValidateTest {
             pscDto.getData().setType(PersonWithSignificantControlType.UNKNOWN);
 
             MethodArgumentNotValidException exception = assertThrows(MethodArgumentNotValidException.class, () -> service.createPersonWithSignificantControl(
-                    transaction,
-                    pscDto,
-                    "2121232",
-                    "24234234"
-            ));
+                    new PersonWithSignificantControlCreateContext(transaction, pscDto, partnershipDto, "2121232", "24234234")));
 
             assertThat(exception.getMessage()).contains("Invalid person with significant control type specified");
         }

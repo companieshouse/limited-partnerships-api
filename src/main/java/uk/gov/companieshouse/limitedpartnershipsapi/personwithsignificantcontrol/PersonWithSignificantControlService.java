@@ -1,6 +1,9 @@
 package uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol;
 
+import org.springframework.core.MethodParameter;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import uk.gov.companieshouse.GenerateEtagUtil;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
@@ -24,6 +27,7 @@ import static java.util.Objects.requireNonNullElse;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.LINK_SELF;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_GET_PERSON_WITH_SIGNIFICANT_CONTROL;
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.ErrorMessages.PSC_CANNOT_BE_ADDED_WHEN_HAS_PSC_FALSE_ERROR;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.MetaDataUtils.copyMetaDataForPatch;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.MetaDataUtils.setAuditDetailsForPatch;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.TransactionalRollback.Operation.DELETION;
@@ -83,7 +87,14 @@ public class PersonWithSignificantControlService {
                 .toList();
     }
 
-    public String createPersonWithSignificantControl(Transaction transaction, PersonWithSignificantControlDto personWithSignificantControlDto, String requestId, String userId) throws ServiceException, MethodArgumentNotValidException, NoSuchMethodException {
+    public String createPersonWithSignificantControl(PersonWithSignificantControlCreateContext context) throws ServiceException, MethodArgumentNotValidException, NoSuchMethodException {
+        Transaction transaction = context.transaction();
+        PersonWithSignificantControlDto personWithSignificantControlDto = context.personWithSignificantControlDto();
+        String requestId = context.requestId();
+        String userId = context.userId();
+
+        validateHasPersonWithSignificantControlIsNotFalse(personWithSignificantControlDto, context.partnershipDto());
+
         var validator = personWithSignificantControlValidator.getValidatorByType(personWithSignificantControlDto.getData().getType());
         validator.validatePartial(personWithSignificantControlDto);
 
@@ -187,6 +198,14 @@ public class PersonWithSignificantControlService {
                 transaction.getId()).stream().map(mapper::daoToDto).toList();
 
         return personWithSignificantControlValidationStatus.validate(personsWithSignificantControl, partnershipDto, transaction);
+    }
+
+    private void validateHasPersonWithSignificantControlIsNotFalse(PersonWithSignificantControlDto personWithSignificantControlDto, PartnershipDto partnershipDto) throws MethodArgumentNotValidException, NoSuchMethodException {
+        if (Boolean.FALSE.equals(partnershipDto.getData().getHasPersonWithSignificantControl())) {
+            var bindingResult = new BeanPropertyBindingResult(personWithSignificantControlDto, PersonWithSignificantControlDataDto.class.getName());
+            bindingResult.addError(new FieldError(PersonWithSignificantControlDataDto.class.getName(), "data.hasPersonWithSignificantControl", PSC_CANNOT_BE_ADDED_WHEN_HAS_PSC_FALSE_ERROR));
+            throw new MethodArgumentNotValidException(new MethodParameter(PersonWithSignificantControlDataDto.class.getConstructor(), -1), bindingResult);
+        }
     }
 
     private PersonWithSignificantControlDao insertDaoWithMetadata(
