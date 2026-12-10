@@ -415,8 +415,9 @@ class PersonWithSignificantControlServiceTest {
 
         List<PersonWithSignificantControlDto> personWithSignificantControlDtoList = personWithSignificantControlService.getPersonWithSignificantControlList(TRANSACTION);
 
-        assertThat(personWithSignificantControlDtoList).containsExactly(personWithSignificantControlDto1, personWithSignificantControlDto2);
-        assertThat(personWithSignificantControlDtoList).allMatch(dto -> dto.getData().isCompleted());
+        assertThat(personWithSignificantControlDtoList)
+                .containsExactly(personWithSignificantControlDto1, personWithSignificantControlDto2)
+                .allMatch(dto -> dto.getData().isCompleted());
     }
 
     @Test
