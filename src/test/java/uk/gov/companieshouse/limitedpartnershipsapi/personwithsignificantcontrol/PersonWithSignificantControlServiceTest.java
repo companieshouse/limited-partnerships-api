@@ -84,6 +84,9 @@ class PersonWithSignificantControlServiceTest {
     @Mock
     private PersonWithSignificantControlValidatorStrategy personWithSignificantControlValidatorStrategy;
 
+    @Mock
+    private PersonWithSignificantControlValidationStatus personWithSignificantControlValidationStatus;
+
     @Captor
     private ArgumentCaptor<PersonWithSignificantControlDao> pscDaoArgumentCaptor;
 
@@ -419,11 +422,12 @@ class PersonWithSignificantControlServiceTest {
 
         when(mapper.daoToDto(personWithSignificantControlDao1)).thenReturn(personWithSignificantControlDto1);
         when(mapper.daoToDto(personWithSignificantControlDao2)).thenReturn(personWithSignificantControlDto2);
-        when(personWithSignificantControlValidator.getValidatorByType(any(PersonWithSignificantControlType.class))).thenReturn(personWithSignificantControlValidatorStrategy);
+        when(personWithSignificantControlValidationStatus.validate(any(PersonWithSignificantControlDto.class))).thenReturn(List.of());
 
         List<PersonWithSignificantControlDto> personWithSignificantControlDtoList = personWithSignificantControlService.getPersonWithSignificantControlList(TRANSACTION);
 
         assertThat(personWithSignificantControlDtoList).containsExactly(personWithSignificantControlDto1, personWithSignificantControlDto2);
+        assertThat(personWithSignificantControlDtoList).allMatch(dto -> dto.getData().isCompleted());
     }
 
     @Test

@@ -7,6 +7,7 @@ import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.api.model.validationstatus.ValidationStatusError;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ResourceNotFoundException;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dao.PersonWithSignificantControlDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDto;
@@ -16,7 +17,6 @@ import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.TransactionSe
 import uk.gov.companieshouse.limitedpartnershipsapi.utils.ApiLogger;
 import uk.gov.companieshouse.limitedpartnershipsapi.utils.NationalityUtils;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -37,16 +37,19 @@ public class PersonWithSignificantControlService {
     private final PersonWithSignificantControlMapper mapper;
     private final TransactionService transactionService;
     private final PersonWithSignificantControlValidator personWithSignificantControlValidator;
+    private final PersonWithSignificantControlValidationStatus personWithSignificantControlValidationStatus;
 
     public PersonWithSignificantControlService(PersonWithSignificantControlRepository repository,
                                                PersonWithSignificantControlMapper mapper,
                                                TransactionService transactionService,
-                                               PersonWithSignificantControlValidator personWithSignificantControlValidator
+                                               PersonWithSignificantControlValidator personWithSignificantControlValidator,
+                                               PersonWithSignificantControlValidationStatus personWithSignificantControlValidationStatus
     ) {
         this.repository = repository;
         this.mapper = mapper;
         this.transactionService = transactionService;
         this.personWithSignificantControlValidator = personWithSignificantControlValidator;
+        this.personWithSignificantControlValidationStatus = personWithSignificantControlValidationStatus;
     }
 
     public PersonWithSignificantControlDto getPersonWithSignificantControl(Transaction transaction, String personWithSignificantControlId) throws ResourceNotFoundException {
@@ -66,9 +69,7 @@ public class PersonWithSignificantControlService {
                 .toList();
 
         for (PersonWithSignificantControlDto personWithSignificantControlDto : personWithSignificantControlDtos) {
-            boolean isCompleted = personWithSignificantControlValidator.getValidatorByType(personWithSignificantControlDto.getData().getType())
-                    .validateFull(personWithSignificantControlDto)
-                    .isEmpty();
+            boolean isCompleted = personWithSignificantControlValidationStatus.validate(personWithSignificantControlDto).isEmpty();
             personWithSignificantControlDto.getData().setCompleted(isCompleted);
         }
 
@@ -185,18 +186,11 @@ public class PersonWithSignificantControlService {
         return Boolean.FALSE.equals(hasPersonWithSignificantControl) && hasPersonsWithSignificantControl(transaction);
     }
 
-    public List<ValidationStatusError> validatePersonsWithSignificantControl(Transaction transaction) throws ServiceException {
+    public List<ValidationStatusError> validatePersonsWithSignificantControl(Transaction transaction, PartnershipDto partnershipDto) throws ServiceException {
         List<PersonWithSignificantControlDto> personsWithSignificantControl = repository.findAllByTransactionIdOrderByUpdatedAtDesc(
                 transaction.getId()).stream().map(mapper::daoToDto).toList();
 
-        List<ValidationStatusError> errors = new ArrayList<>();
-
-        for (PersonWithSignificantControlDto personWithSignificantControlDto: personsWithSignificantControl) {
-            var validator = personWithSignificantControlValidator.getValidatorByType(personWithSignificantControlDto.getData().getType());
-            errors.addAll(validator.validateFull(personWithSignificantControlDto));
-        }
-
-        return errors;
+        return personWithSignificantControlValidationStatus.validate(personsWithSignificantControl, partnershipDto, transaction);
     }
 
     private PersonWithSignificantControlDao insertDaoWithMetadata(

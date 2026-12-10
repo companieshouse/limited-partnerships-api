@@ -151,7 +151,8 @@ public class IncorporationService {
         errors.addAll(partnershipService.validateStatus(transaction));
         errors.addAll(generalPartnerService.validateGeneralPartners(transaction));
         errors.addAll(limitedPartnerService.validateLimitedPartners(transaction));
-        errors.addAll(personWithSignificantControlService.validatePersonsWithSignificantControl(transaction));
+        errors.addAll(personWithSignificantControlService.validatePersonsWithSignificantControl(
+                transaction, partnershipService.getLimitedPartnership(transaction)));
 
         return errors;
     }

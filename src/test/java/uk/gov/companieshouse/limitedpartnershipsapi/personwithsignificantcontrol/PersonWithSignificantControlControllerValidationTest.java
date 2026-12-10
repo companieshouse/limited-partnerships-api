@@ -58,6 +58,7 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_G
 @ContextConfiguration(classes = {
     PersonWithSignificantControlController.class,
     PersonWithSignificantControlService.class,
+    PersonWithSignificantControlValidationStatus.class,
     PersonWithSignificantControlDeletionService.class,
     ValidationStatus.class,
     PersonWithSignificantControlMapperImpl.class,
