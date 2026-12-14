@@ -15,6 +15,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.validator.natureofcontrol.NatureOfControlValidator;
 import uk.gov.companieshouse.limitedpartnershipsapi.validator.ValidationStatus;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -49,6 +50,8 @@ public class IndividualPersonValidatorStrategy extends PersonWithSignificantCont
         checkNotNullOrEmpty(data.getSurname(), "data.surname", "Surname is required", bindingResult);
         if (data.getDateOfBirth() == null) {
             addError("data.dateOfBirth", "Date of birth is required", bindingResult);
+        } else if (data.getDateOfBirth().isBefore(LocalDate.now().minusYears(150))) {
+                addError("data.dateOfBirth", "Enter a correct date of birth", bindingResult);
         }
         checkNotNullOrEmpty(data.getNationality1(), "data.nationality1", "First nationality is required", bindingResult);
 

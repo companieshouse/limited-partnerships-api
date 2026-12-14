@@ -141,6 +141,16 @@ public abstract class PartnerValidator {
         }
     }
 
+    protected void validateDateOfBirth(String className, PartnerDataDto partnerDataDto, BindingResult bindingResult) {
+        if (partnerDataDto.getDateOfBirth() != null) {
+            LocalDate cutOff = LocalDate.now().minusYears(150);
+
+            if (partnerDataDto.getDateOfBirth().isBefore(cutOff)) {
+                addError(className, "data.dateOfBirth", "Enter a correct date of birth", bindingResult);
+            }
+        }
+    }
+
     protected void checkFieldNotNull(String className, Object value, String fieldName, String errorMessage, BindingResult bindingResult) {
         if (value == null) {
             addError(className, fieldName, errorMessage, bindingResult);

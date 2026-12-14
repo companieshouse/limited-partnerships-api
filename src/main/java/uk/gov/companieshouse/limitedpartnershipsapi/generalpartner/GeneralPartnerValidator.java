@@ -48,6 +48,7 @@ public class GeneralPartnerValidator extends PartnerValidator {
         } else if (generalPartnerDataDto.getForename() != null || generalPartnerDataDto.getSurname() != null) {
             checkNotNullPerson(CLASS_NAME, generalPartnerDataDto, bindingResult);
             isSecondNationalityDifferent(CLASS_NAME, generalPartnerDataDto, bindingResult);
+            validateDateOfBirth(CLASS_NAME, generalPartnerDataDto, bindingResult);
         } else {
             addError(CLASS_NAME, "", "Some fields are missing", bindingResult);
         }
@@ -90,6 +91,7 @@ public class GeneralPartnerValidator extends PartnerValidator {
             checkFieldNotNull(CLASS_NAME, generalPartnerDto.getData().getNationality1(), PartnerDataDto.NATIONALITY1_FIELD, NATIONALITY_1_IS_REQUIRED, bindingResult);
             isSecondNationalityDifferent(CLASS_NAME, generalPartnerDto.getData(), bindingResult);
             validateUsualResidentialAddressCountry(CLASS_NAME, generalPartnerDto.getData(), bindingResult);
+            validateDateOfBirth(CLASS_NAME, generalPartnerDto.getData(), bindingResult);
         }
 
         validateDateEffectiveFrom(CLASS_NAME, transaction, generalPartnerDto, bindingResult);

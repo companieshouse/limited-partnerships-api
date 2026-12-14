@@ -41,6 +41,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.FILING_KIND_GENERAL_PARTNER;
@@ -88,6 +89,8 @@ class GeneralPartnerControllerUpdateTest {
     private static final String JSON_INVALID_FORMER_NAMES = "{ \"forename\": \"Joe\", \"former_names\": \"ВЛАД\", \"surname\": \"Bloggs\", \"date_of_birth\": \"2001-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": null }";
 
     private static final String JSON_INVALID_NATIONALITY = "{ \"forename\": \"Joe\", \"former_names\": \"ВЛАД\", \"surname\": \"Bloggs\", \"date_of_birth\": \"2001-01-01\", \"nationality1\": \"ABSURDISTANI\", \"nationality2\": null }";
+
+    private static final String JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO = "{ \"forename\": \"Joe\", \"surname\": \"Bloggs\", \"date_of_birth\": \"1870-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": null }";
 
     private static final String TRANSACTION_ID = "863851-951242-143528";
     private static final String GENERAL_PARTNER_ID = GeneralPartnerBuilder.GENERAL_PARTNER_ID;
@@ -150,7 +153,8 @@ class GeneralPartnerControllerUpdateTest {
             JSON_WITH_BELOW_MIN_FORENAME + "$ data.forename $ Forename must be greater than 1",
             JSON_WITH_ABOVE_MAX_SURNAME + "$ data.surname $ Last name must be less than 160",
             JSON_INVALID_FORMER_NAMES + "$ data.formerNames $ Former names " + INVALID_CHARACTERS_MESSAGE,
-            JSON_INVALID_NATIONALITY + "$ data.nationality1 $ First nationality must be valid"
+            JSON_INVALID_NATIONALITY + "$ data.nationality1 $ First nationality must be valid",
+            JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Enter a correct date of birth"
     }, delimiter = '$')
     void shouldReturn400(String body, String field, String errorMessage) throws Exception {
         mocks();
@@ -259,6 +263,7 @@ class GeneralPartnerControllerUpdateTest {
         private static final String JSON_PERSON_DATE_EFFECTIVE_FROM_BEFORE_CREATION = "{\"data\": { \"forename\": \"Joe\", \"surname\": \"Bloggs\", \"date_of_birth\": \"2001-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": null, \"date_effective_from\": \"2020-10-01\", \"kind\": \"" + ADD_GENERAL_PARTNER_PERSON + "\" } }";
         private static final String JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_BEFORE_CREATION = "{\"data\": { \"legal_entity_name\": \"My Company ltd\", \"legal_form\": \"Limited Company\", \"governing_law\": \"Act of law\", \"legal_entity_register_name\": \"US Register\", \"legal_entity_registration_location\": \"United States\", \"registered_company_number\": \"12345678\", \"not_disqualified_statement_checked\": true, \"date_effective_from\": \"2020-10-01\", \"kind\": \"" + ADD_GENERAL_PARTNER_LEGAL_ENTITY + "\" } }";
         private static final String JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_IN_FUTURE = "{\"data\": { \"legal_entity_name\": \"My Company ltd\", \"legal_form\": \"Limited Company\", \"governing_law\": \"Act of law\", \"legal_entity_register_name\": \"US Register\", \"legal_entity_registration_location\": \"United States\", \"registered_company_number\": \"12345678\", \"not_disqualified_statement_checked\": true, \"date_effective_from\": \"2030-10-01\", \"kind\": \"" + ADD_GENERAL_PARTNER_LEGAL_ENTITY + "\" } }";
+        private static final String JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO = "{\"data\": { \"forename\": \"Joe\", \"surname\": \"Bloggs\", \"date_of_birth\": \"1870-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": null, \"not_disqualified_statement_checked\": true, \"date_effective_from\": \"2023-12-01\", \"kind\": \"" + ADD_GENERAL_PARTNER_PERSON + "\" } }";
 
         private static final String DEFAULT = "default";
 
@@ -268,7 +273,8 @@ class GeneralPartnerControllerUpdateTest {
                 JSON_LEGAL_ENTITY_WITHOUT_DATE_EFFECTIVE_FROM + "$ data.dateEffectiveFrom $ Partner date effective from is required $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_LEGAL_ENTITY,
                 JSON_PERSON_DATE_EFFECTIVE_FROM_BEFORE_CREATION + "$ data.dateEffectiveFrom $ Date they became a limited partner must be the same as or after limited partnership's registration date $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_PERSON,
                 JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_BEFORE_CREATION + "$ data.dateEffectiveFrom $ Date it became a limited partner must be the same as or after limited partnership's registration date $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_LEGAL_ENTITY,
-                JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_IN_FUTURE + "$ data.dateEffectiveFrom $ Partner date effective from must not be in the future $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_LEGAL_ENTITY
+                JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_IN_FUTURE + "$ data.dateEffectiveFrom $ Partner date effective from must not be in the future $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_LEGAL_ENTITY,
+                JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Enter a correct date of birth $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_PERSON
         }, delimiter = '$')
         void shouldReturn400(String body, String field, String errorMessage, String filingMode, String kind) throws Exception {
             mocks(kind);
@@ -285,6 +291,7 @@ class GeneralPartnerControllerUpdateTest {
                             .requestAttr("transaction", transaction)
                             .content(body))
                     .andExpect(status().isBadRequest())
+                    .andDo(print())
                     .andExpect(jsonPath("$.['errors'].['" + field + "']").value(errorMessage));
         }
     }
