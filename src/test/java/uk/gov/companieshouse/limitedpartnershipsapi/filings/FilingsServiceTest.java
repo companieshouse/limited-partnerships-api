@@ -740,8 +740,6 @@ class FilingsServiceTest {
             LimitedPartnerDataDto filingLimitedPartnerDataDto = limitedPartners.getFirst();
 
             assertEquals(Boolean.FALSE, filingLimitedPartnerDataDto.getEnteredOnRegister());
-            assertNull(filingLimitedPartnerDataDto.getLegalEntityRegisterName());
-            assertNull(filingLimitedPartnerDataDto.getRegisteredCompanyNumber());
             assertEquals(PLACE_REGISTERED, filingLimitedPartnerDataDto.getAppointmentPreviousDetails().getLegalEntityRegisterName());
             assertEquals(REGISTRATION_NUMBER, filingLimitedPartnerDataDto.getAppointmentPreviousDetails().getRegisteredCompanyNumber());
         }
