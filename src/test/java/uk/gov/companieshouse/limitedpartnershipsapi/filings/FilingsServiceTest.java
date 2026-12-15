@@ -382,6 +382,35 @@ class FilingsServiceTest {
             }
         }
 
+        @Test
+        void testFilingGenerationForUpdateGeneralPartnerLegalEntityWhenChsRecordHasNoIdentification() throws ResourceNotFoundException, ApiErrorResponseException, URIValidationException {
+            mockChsAppointmentApiData(false);
+            var chsRecord = getAppointmentFullRecordAPI(false, NATIONALITY);
+            chsRecord.setIdentification(null);
+            when(appointmentFullRecordAPIApiResponse.getData()).thenReturn(chsRecord);
+
+            var transaction = new TransactionBuilder().build();
+            var generalPartner = new GeneralPartnerBuilder()
+                    .withPartnershipType(PartnershipType.LP)
+                    .withGeneralPartnerKind("limited-partnership#update-general-partner-legal-entity")
+                    .withUpdateUsualResidentialAddressRequired(Boolean.FALSE)
+                    .withUpdatePrincipalOfficeAddressRequired(Boolean.FALSE)
+                    .withUpdateServiceAddressRequired(Boolean.FALSE)
+                    .legalEntityDto();
+
+            when(generalPartnerService.getGeneralPartner(transaction, GENERAL_PARTNER_ID)).thenReturn(generalPartner);
+            when(transactionService.isTransactionLinkedToResource(eq(transaction), any(String.class), eq(generalPartner.getData().getKind()))).thenReturn(true);
+
+            FilingApi filing = filingsService.generateGeneralPartnerFiling(transaction, GENERAL_PARTNER_ID);
+
+            List<GeneralPartnerDataDto> generalPartners = (List<GeneralPartnerDataDto>) filing.getData().get(GENERAL_PARTNER_FIELD);
+            var previousDetails = generalPartners.getFirst().getAppointmentPreviousDetails();
+
+            assertEquals(PREV_LEGAL_ENTITY_NAME, previousDetails.getLegalEntityName());
+            assertNull(previousDetails.getLegalEntityRegisterName());
+            assertNull(previousDetails.getRegisteredCompanyNumber());
+        }
+
         @ParameterizedTest
         @CsvSource({
                 "true, limited-partnership#update-general-partner-person",
@@ -715,6 +744,34 @@ class FilingsServiceTest {
             assertNull(filingLimitedPartnerDataDto.getRegisteredCompanyNumber());
             assertEquals(PLACE_REGISTERED, filingLimitedPartnerDataDto.getAppointmentPreviousDetails().getLegalEntityRegisterName());
             assertEquals(REGISTRATION_NUMBER, filingLimitedPartnerDataDto.getAppointmentPreviousDetails().getRegisteredCompanyNumber());
+        }
+
+        @Test
+        void testFilingGenerationForUpdateLimitedPartnerLegalEntityWhenChsRecordHasNoIdentification() throws ResourceNotFoundException, ApiErrorResponseException, URIValidationException {
+            mockChsAppointmentApiData(false);
+            var chsRecord = getAppointmentFullRecordAPI(false, NATIONALITY);
+            chsRecord.setIdentification(null);
+            when(appointmentFullRecordAPIApiResponse.getData()).thenReturn(chsRecord);
+
+            var transaction = new TransactionBuilder().build();
+            var limitedPartner = new LimitedPartnerBuilder()
+                    .withPartnershipType(PartnershipType.LP)
+                    .withLimitedPartnerKind("limited-partnership#update-limited-partner-legal-entity")
+                    .withUpdateUsualResidentialAddressRequired(Boolean.FALSE)
+                    .withUpdatePrincipalOfficeAddressRequired(Boolean.FALSE)
+                    .legalEntityDto();
+
+            when(limitedPartnerService.getLimitedPartner(transaction, LIMITED_PARTNER_ID)).thenReturn(limitedPartner);
+            when(transactionService.isTransactionLinkedToResource(eq(transaction), any(String.class), eq(limitedPartner.getData().getKind()))).thenReturn(true);
+
+            FilingApi filing = filingsService.generateLimitedPartnerFiling(transaction, LIMITED_PARTNER_ID);
+
+            List<LimitedPartnerDataDto> limitedPartners = (List<LimitedPartnerDataDto>) filing.getData().get(LIMITED_PARTNER_FIELD);
+            var previousDetails = limitedPartners.getFirst().getAppointmentPreviousDetails();
+
+            assertEquals(PREV_LEGAL_ENTITY_NAME, previousDetails.getLegalEntityName());
+            assertNull(previousDetails.getLegalEntityRegisterName());
+            assertNull(previousDetails.getRegisteredCompanyNumber());
         }
 
         @ParameterizedTest
