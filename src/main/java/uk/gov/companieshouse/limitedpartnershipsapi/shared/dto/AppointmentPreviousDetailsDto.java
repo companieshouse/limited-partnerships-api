@@ -13,6 +13,10 @@ public class AppointmentPreviousDetailsDto {
     private LocalDate dateOfBirth;
     @JsonProperty("legal_entity_name")
     private String legalEntityName;
+    @JsonProperty("legal_entity_register_name")
+    private String legalEntityRegisterName;
+    @JsonProperty("registered_company_number")
+    private String registeredCompanyNumber;
 
     public String getForename() {
         return forename;
@@ -44,5 +48,21 @@ public class AppointmentPreviousDetailsDto {
 
     public void setLegalEntityName(String legalEntityName) {
         this.legalEntityName = legalEntityName;
+    }
+
+    public String getLegalEntityRegisterName() {
+        return legalEntityRegisterName;
+    }
+
+    public void setLegalEntityRegisterName(String legalEntityRegisterName) {
+        this.legalEntityRegisterName = legalEntityRegisterName;
+    }
+
+    public String getRegisteredCompanyNumber() {
+        return registeredCompanyNumber;
+    }
+
+    public void setRegisteredCompanyNumber(String registeredCompanyNumber) {
+        this.registeredCompanyNumber = registeredCompanyNumber;
     }
 }
