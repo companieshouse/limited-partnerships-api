@@ -19,6 +19,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.MAX_AGE_YEARS;
+
 @Component
 public class IndividualPersonValidatorStrategy extends PersonWithSignificantControlValidatorStrategy {
 
@@ -50,7 +52,7 @@ public class IndividualPersonValidatorStrategy extends PersonWithSignificantCont
         checkNotNullOrEmpty(data.getSurname(), "data.surname", "Surname is required", bindingResult);
         if (data.getDateOfBirth() == null) {
             addError("data.dateOfBirth", "Date of birth is required", bindingResult);
-        } else if (data.getDateOfBirth().isBefore(LocalDate.now().minusYears(150))) {
+        } else if (data.getDateOfBirth().isBefore(LocalDate.now().minusYears(MAX_AGE_YEARS))) {
                 addError("data.dateOfBirth", "Date of birth is too far in the past", bindingResult);
         }
         checkNotNullOrEmpty(data.getNationality1(), "data.nationality1", "First nationality is required", bindingResult);
