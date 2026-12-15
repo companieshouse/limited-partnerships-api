@@ -136,6 +136,16 @@ public abstract class PartnerValidationStatus {
 		}
 	}
 
+	protected void validateDateOfBirth(PartnerDataDto partnerDataDto, List<ValidationStatusError> errorsList) {
+		if (partnerDataDto.getDateOfBirth() != null) {
+			LocalDate cutOff = LocalDate.now().minusYears(150);
+
+			if (partnerDataDto.getDateOfBirth().isBefore(cutOff)) {
+				errorsList.add(validationStatus.createValidationStatusError("Enter a correct date of birth", "data.dateOfBirth"));
+			}
+		}
+	}
+
 	protected void checkFieldNotNull(Object value, String fieldName, String errorMessage, List<ValidationStatusError> errorsList) {
 		if (value == null) {
 			errorsList.add(validationStatus.createValidationStatusError(errorMessage, fieldName));
