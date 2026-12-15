@@ -61,6 +61,7 @@ public class Constants {
     public static final int SHORT_MAX_SIZE = 50;
     public static final int LONG_MAX_SIZE = 160;
     public static final int PREMISES_MAX_SIZE = 200;
+    public static final int MAX_AGE_YEARS = 150;
 
     public static final String LIMITED_PARTNERSHIP_FIELD = "limited_partnership";
     public static final String GENERAL_PARTNER_FIELD = "general_partners";

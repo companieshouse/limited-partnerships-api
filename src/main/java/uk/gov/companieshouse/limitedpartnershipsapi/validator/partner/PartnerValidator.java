@@ -20,6 +20,8 @@ import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Set;
 
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.MAX_AGE_YEARS;
+
 public abstract class PartnerValidator {
 
     protected Validator validator;
@@ -138,6 +140,16 @@ public abstract class PartnerValidator {
     protected void validateUsualResidentialAddressCountry(String className, PartnerDataDto partnerDataDto, BindingResult bindingResult) {
         if (partnerDataDto.getUsualResidentialAddress() != null && Objects.equals(Country.UNITED_KINGDOM.getDescription(), partnerDataDto.getUsualResidentialAddress().getCountry())) {
             addError(className, PartnerDataDto.USUAL_RESIDENTIAL_ADDRESS_FIELD, "Usual residential address country cannot be United Kingdom", bindingResult);
+        }
+    }
+
+    protected void validateDateOfBirth(String className, PartnerDataDto partnerDataDto, BindingResult bindingResult) {
+        if (partnerDataDto.getDateOfBirth() != null) {
+            LocalDate cutOff = LocalDate.now().minusYears(MAX_AGE_YEARS);
+
+            if (partnerDataDto.getDateOfBirth().isBefore(cutOff)) {
+                addError(className, "data.dateOfBirth", "Date of birth is too far in the past", bindingResult);
+            }
         }
     }
 
