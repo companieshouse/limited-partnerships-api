@@ -193,6 +193,7 @@ class LimitedPartnerControllerUpdateTest {
         private static final String JSON_PERSON_DATE_EFFECTIVE_FROM_BEFORE_CREATION = "{\"data\": { \"forename\": \"Joe\", \"surname\": \"Bloggs\", \"date_of_birth\": \"2001-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": null, \"date_effective_from\": \"2020-10-01\", \"kind\": \"" + ADD_LIMITED_PARTNER_PERSON + "\" } }";
         private static final String JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_BEFORE_CREATION = "{\"data\": { \"legal_entity_name\": \"My Company ltd\", \"legal_form\": \"Limited Company\", \"governing_law\": \"Act of law\", \"legal_entity_register_name\": \"US Register\", \"legal_entity_registration_location\": \"United States\", \"registered_company_number\": \"12345678\", \"not_disqualified_statement_checked\": true, \"date_effective_from\": \"2020-10-01\", \"kind\": \"" + ADD_LIMITED_PARTNER_LEGAL_ENTITY + "\" } }";
         private static final String JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_IN_FUTURE = "{\"data\": { \"legal_entity_name\": \"My Company ltd\", \"legal_form\": \"Limited Company\", \"governing_law\": \"Act of law\", \"legal_entity_register_name\": \"US Register\", \"legal_entity_registration_location\": \"United States\", \"registered_company_number\": \"12345678\", \"not_disqualified_statement_checked\": true, \"date_effective_from\": \"2030-10-01\", \"kind\": \"" + ADD_LIMITED_PARTNER_LEGAL_ENTITY + "\" } }";
+        private static final String JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO = "{\"data\": { \"forename\": \"Joe\", \"surname\": \"Bloggs\", \"date_of_birth\": \"1870-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": null, \"date_effective_from\": \"2023-10-01\", \"kind\": \"" + ADD_LIMITED_PARTNER_PERSON + "\" } }";
 
         private static final String DEFAULT = "default";
 
@@ -202,7 +203,8 @@ class LimitedPartnerControllerUpdateTest {
                 JSON_LEGAL_ENTITY_WITHOUT_DATE_EFFECTIVE_FROM + "$ data.dateEffectiveFrom $ Partner date effective from is required $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_LEGAL_ENTITY,
                 JSON_PERSON_DATE_EFFECTIVE_FROM_BEFORE_CREATION + "$ data.dateEffectiveFrom $ Date they became a limited partner must be the same as or after limited partnership's registration date $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_PERSON,
                 JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_BEFORE_CREATION + "$ data.dateEffectiveFrom $ Date it became a limited partner must be the same as or after limited partnership's registration date $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_LEGAL_ENTITY,
-                JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_IN_FUTURE + "$ data.dateEffectiveFrom $ Partner date effective from must not be in the future $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_LEGAL_ENTITY
+                JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_IN_FUTURE + "$ data.dateEffectiveFrom $ Partner date effective from must not be in the future $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_LEGAL_ENTITY,
+                JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_PERSON
         }, delimiter = '$')
         void shouldReturn400WhenCreatingPartnerPostTransition(String body, String field, String errorMessage, String filingMode, String kind) throws Exception {
             mocks(kind);
@@ -253,6 +255,8 @@ class LimitedPartnerControllerUpdateTest {
         private static final String JSON_INVALID_FORMER_NAMES = "{ \"forename\": \"Joe\", \"former_names\": \"ВЛАД\", \"surname\": \"Bloggs\", \"date_of_birth\": \"2001-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": null }";
 
         private static final String JSON_INVALID_NATIONALITY = "{ \"forename\": \"Joe\", \"former_names\": \"ВЛАД\", \"surname\": \"Bloggs\", \"date_of_birth\": \"2001-01-01\", \"nationality1\": \"ABSURDISTANI\", \"nationality2\": null }";
+
+        private static final String JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO = "{ \"forename\": \"Joe\", \"surname\": \"Bloggs\", \"date_of_birth\": \"1870-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": null }";
 
         private static final String JSON_PERSON_VALID_CAPITAL_CONTRIBUTION_TYPE = """
                 {
@@ -306,7 +310,9 @@ class LimitedPartnerControllerUpdateTest {
             JSON_PERSON_INVALID_CAPITAL_CONTRIBUTION_AMOUNT_NO_DECIMAL_PLACES + "$ data.contributionCurrencyValue $ Contribution currency value must be a valid decimal number",
             JSON_PERSON_INVALID_CAPITAL_CONTRIBUTION_AMOUNT_TOO_MANY_NUMBERS + "$ data.contributionCurrencyValue $ The capital contribution value cannot have more than 8 digits before the decimal",
             JSON_PERSON_INVALID_CAPITAL_CONTRIBUTION_AMOUNT_NINE_DIGITS + "$ data.contributionCurrencyValue $ The capital contribution value cannot have more than 8 digits before the decimal",
-            JSON_PERSON_INVALID_CAPITAL_CONTRIBUTION_TYPE + "$ data.contributionSubTypes $ Capital contribution type must be valid"}, delimiter = '$')
+            JSON_PERSON_INVALID_CAPITAL_CONTRIBUTION_TYPE + "$ data.contributionSubTypes $ Capital contribution type must be valid",
+            JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past"
+        }, delimiter = '$')
         void shouldReturn400(String body, String field, String errorMessage) throws Exception {
             mocks();
 

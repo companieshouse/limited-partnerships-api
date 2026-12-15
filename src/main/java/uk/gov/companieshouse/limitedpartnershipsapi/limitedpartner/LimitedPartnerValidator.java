@@ -51,6 +51,7 @@ public class LimitedPartnerValidator extends PartnerValidator {
             checkNotNullPerson(CLASS_NAME, limitedPartnerDataDto, bindingResult);
             isSecondNationalityDifferent(CLASS_NAME, limitedPartnerDataDto, bindingResult);
             validateCapitalContributions(limitedPartnerDataDto, transaction, bindingResult);
+            validateDateOfBirth(CLASS_NAME, limitedPartnerDataDto, bindingResult);
         } else {
             addError(CLASS_NAME, "", "Some fields are missing", bindingResult);
         }
@@ -148,6 +149,7 @@ public class LimitedPartnerValidator extends PartnerValidator {
             checkFieldNotNull(CLASS_NAME, limitedPartnerDto.getData().getNationality1(), PartnerDataDto.NATIONALITY1_FIELD, NATIONALITY_1_IS_REQUIRED, bindingResult);
             isSecondNationalityDifferent(CLASS_NAME, limitedPartnerDto.getData(), bindingResult);
             validateUsualResidentialAddressCountry(CLASS_NAME, limitedPartnerDto.getData(), bindingResult);
+            validateDateOfBirth(CLASS_NAME, limitedPartnerDto.getData(), bindingResult);
         }
 
         validateDateEffectiveFrom(CLASS_NAME, transaction, limitedPartnerDto, bindingResult);

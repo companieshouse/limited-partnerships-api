@@ -99,6 +99,8 @@ class GeneralPartnerControllerValidationTest {
 
     private static final String JSON_INVALID_SECOND_NATIONALITY = "{ \"data\": { \"forename\": \"Joe\", \"surname\": \"Bloggs\", \"date_of_birth\": \"2001-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": \"Absurdistani\" } }";
 
+    private static final String JSON_WITH_DATE_OF_BIRTH_OVER_150_YEARS_AGO = "{ \"data\": { \"forename\": \"Joe\", \"surname\": \"Bloggs\", \"date_of_birth\": \"1870-01-01\", \"nationality1\": \"BRITISH\", \"nationality2\": null, \"not_disqualified_statement_checked\": \"true\" } }";
+
     // LEGAL ENTITY
     private static final String JSON_GENERAL_LEGAL_ENTITY_CORRECT = """
             {
@@ -211,7 +213,8 @@ class GeneralPartnerControllerValidationTest {
             JSON_INVALID_SURNAME + "$ data.surname $ Last name " + INVALID_CHARACTERS_MESSAGE,
             JSON_INVALID_FORMER_NAMES + "$ data.formerNames $ Former names " + INVALID_CHARACTERS_MESSAGE,
             JSON_INVALID_NATIONALITY + "$ data.nationality1 $ First nationality must be valid",
-            JSON_INVALID_SECOND_NATIONALITY + "$ data.nationality2 $ Second nationality must be valid"
+            JSON_INVALID_SECOND_NATIONALITY + "$ data.nationality2 $ Second nationality must be valid",
+            JSON_WITH_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past"
     }, delimiter = '$')
     void shouldReturn400(String body, String field, String errorMessage) throws Exception {
         mockMvc.perform(post(GeneralPartnerControllerValidationTest.BASE_URL)
