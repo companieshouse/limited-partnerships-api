@@ -204,7 +204,7 @@ class LimitedPartnerControllerUpdateTest {
                 JSON_PERSON_DATE_EFFECTIVE_FROM_BEFORE_CREATION + "$ data.dateEffectiveFrom $ Date they became a limited partner must be the same as or after limited partnership's registration date $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_PERSON,
                 JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_BEFORE_CREATION + "$ data.dateEffectiveFrom $ Date it became a limited partner must be the same as or after limited partnership's registration date $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_LEGAL_ENTITY,
                 JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_IN_FUTURE + "$ data.dateEffectiveFrom $ Partner date effective from must not be in the future $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_LEGAL_ENTITY,
-                JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Enter a correct date of birth $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_PERSON
+                JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past $" + DEFAULT + "$" + ADD_LIMITED_PARTNER_PERSON
         }, delimiter = '$')
         void shouldReturn400WhenCreatingPartnerPostTransition(String body, String field, String errorMessage, String filingMode, String kind) throws Exception {
             mocks(kind);
@@ -311,7 +311,7 @@ class LimitedPartnerControllerUpdateTest {
             JSON_PERSON_INVALID_CAPITAL_CONTRIBUTION_AMOUNT_TOO_MANY_NUMBERS + "$ data.contributionCurrencyValue $ The capital contribution value cannot have more than 8 digits before the decimal",
             JSON_PERSON_INVALID_CAPITAL_CONTRIBUTION_AMOUNT_NINE_DIGITS + "$ data.contributionCurrencyValue $ The capital contribution value cannot have more than 8 digits before the decimal",
             JSON_PERSON_INVALID_CAPITAL_CONTRIBUTION_TYPE + "$ data.contributionSubTypes $ Capital contribution type must be valid",
-            JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Enter a correct date of birth"
+            JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past"
         }, delimiter = '$')
         void shouldReturn400(String body, String field, String errorMessage) throws Exception {
             mocks();

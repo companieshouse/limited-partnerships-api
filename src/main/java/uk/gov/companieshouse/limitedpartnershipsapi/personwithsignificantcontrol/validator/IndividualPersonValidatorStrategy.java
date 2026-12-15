@@ -51,7 +51,7 @@ public class IndividualPersonValidatorStrategy extends PersonWithSignificantCont
         if (data.getDateOfBirth() == null) {
             addError("data.dateOfBirth", "Date of birth is required", bindingResult);
         } else if (data.getDateOfBirth().isBefore(LocalDate.now().minusYears(150))) {
-                addError("data.dateOfBirth", "Enter a correct date of birth", bindingResult);
+                addError("data.dateOfBirth", "Date of birth is too far in the past", bindingResult);
         }
         checkNotNullOrEmpty(data.getNationality1(), "data.nationality1", "First nationality is required", bindingResult);
 

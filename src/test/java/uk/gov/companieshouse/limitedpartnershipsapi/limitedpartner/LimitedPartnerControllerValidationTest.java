@@ -207,7 +207,7 @@ class LimitedPartnerControllerValidationTest {
             JSON_INVALID_NATIONALITY + "$ data.nationality1 $ First nationality must be valid",
             JSON_INVALID_SECOND_NATIONALITY + "$ data.nationality2 $ Second nationality must be valid",
             JSON_PERSON_MISSING_CAPITAL_CONTRIBUTION_TYPE + "$ contribution_sub_types $ At least one contribution type must be selected",
-            JSON_WITH_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Enter a correct date of birth"
+            JSON_WITH_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past"
     }, delimiter = '$')
     void shouldReturn400(String body, String field, String errorMessage) throws Exception {
         mocks(true);

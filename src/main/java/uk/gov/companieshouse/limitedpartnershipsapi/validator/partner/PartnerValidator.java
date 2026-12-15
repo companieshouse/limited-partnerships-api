@@ -146,7 +146,7 @@ public abstract class PartnerValidator {
             LocalDate cutOff = LocalDate.now().minusYears(150);
 
             if (partnerDataDto.getDateOfBirth().isBefore(cutOff)) {
-                addError(className, "data.dateOfBirth", "Enter a correct date of birth", bindingResult);
+                addError(className, "data.dateOfBirth", "Date of birth is too far in the past", bindingResult);
             }
         }
     }

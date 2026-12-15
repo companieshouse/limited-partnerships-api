@@ -527,7 +527,7 @@ class PersonWithSignificantControlControllerValidationTest {
                 JSON_MIDDLE_NAMES_IS_ABOVE_MAX_CHARS_IP + "$ data.middleNames $ Middle names must be less than 50",
                 JSON_SURNAME_IS_ABOVE_MAX_CHARS_IP + "$ data.surname $ Surname must be less than 160",
                 JSON_FORMER_NAMES_IS_ABOVE_MAX_CHARS_IP + "$ data.formerNames $ Former names must be less than 160",
-                JSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Enter a correct date of birth"
+                JSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past"
         }, delimiter = '$')
         void shouldReturn400_create_IP(String body, String field, String errorMessage) throws Exception {
             mocksIp();
@@ -559,7 +559,7 @@ class PersonWithSignificantControlControllerValidationTest {
                 JSON_MIDDLE_NAMES_IS_ABOVE_MAX_CHARS_IP + "$ data.middleNames $ Middle names must be less than 50",
                 JSON_SURNAME_IS_ABOVE_MAX_CHARS_IP + "$ data.surname $ Surname must be less than 160",
                 JSON_FORMER_NAMES_IS_ABOVE_MAX_CHARS_IP + "$ data.formerNames $ Former names must be less than 160",
-                JSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Enter a correct date of birth"
+                JSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past"
         }, delimiter = '$')
         void shouldReturn400_update_IP(String body, String field, String errorMessage) throws Exception {
             mocksIp();

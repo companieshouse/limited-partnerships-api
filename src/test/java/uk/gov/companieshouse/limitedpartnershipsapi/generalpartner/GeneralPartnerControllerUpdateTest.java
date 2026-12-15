@@ -154,7 +154,7 @@ class GeneralPartnerControllerUpdateTest {
             JSON_WITH_ABOVE_MAX_SURNAME + "$ data.surname $ Last name must be less than 160",
             JSON_INVALID_FORMER_NAMES + "$ data.formerNames $ Former names " + INVALID_CHARACTERS_MESSAGE,
             JSON_INVALID_NATIONALITY + "$ data.nationality1 $ First nationality must be valid",
-            JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Enter a correct date of birth"
+            JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past"
     }, delimiter = '$')
     void shouldReturn400(String body, String field, String errorMessage) throws Exception {
         mocks();
@@ -274,7 +274,7 @@ class GeneralPartnerControllerUpdateTest {
                 JSON_PERSON_DATE_EFFECTIVE_FROM_BEFORE_CREATION + "$ data.dateEffectiveFrom $ Date they became a limited partner must be the same as or after limited partnership's registration date $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_PERSON,
                 JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_BEFORE_CREATION + "$ data.dateEffectiveFrom $ Date it became a limited partner must be the same as or after limited partnership's registration date $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_LEGAL_ENTITY,
                 JSON_LEGAL_ENTITY_DATE_EFFECTIVE_FROM_IN_FUTURE + "$ data.dateEffectiveFrom $ Partner date effective from must not be in the future $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_LEGAL_ENTITY,
-                JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Enter a correct date of birth $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_PERSON
+                JSON_PERSON_DATE_OF_BIRTH_OVER_150_YEARS_AGO + "$ data.dateOfBirth $ Date of birth is too far in the past $" + DEFAULT + "$" + ADD_GENERAL_PARTNER_PERSON
         }, delimiter = '$')
         void shouldReturn400(String body, String field, String errorMessage, String filingMode, String kind) throws Exception {
             mocks(kind);
@@ -291,7 +291,6 @@ class GeneralPartnerControllerUpdateTest {
                             .requestAttr("transaction", transaction)
                             .content(body))
                     .andExpect(status().isBadRequest())
-                    .andDo(print())
                     .andExpect(jsonPath("$.['errors'].['" + field + "']").value(errorMessage));
         }
     }
