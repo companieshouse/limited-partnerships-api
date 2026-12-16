@@ -3,6 +3,8 @@ package uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontro
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
@@ -10,11 +12,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
+import uk.gov.companieshouse.limitedpartnershipsapi.builder.PartnershipBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.PersonWithSignificantControlBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.builder.TransactionBuilder;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ResourceNotFoundException;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
-import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dao.PersonWithSignificantControlDao;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDto;
@@ -43,11 +46,13 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.companieshouse.limitedpartnershipsapi.shared.Country.FRANCE;
 import static uk.gov.companieshouse.limitedpartnershipsapi.shared.Nationality.SPANISH;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_GET_PERSON_WITH_SIGNIFICANT_CONTROL;
+import static uk.gov.companieshouse.limitedpartnershipsapi.utils.ErrorMessages.PSC_CANNOT_BE_ADDED_WHEN_HAS_PSC_FALSE_ERROR;
 
 @ExtendWith(MockitoExtension.class)
 class PersonWithSignificantControlServiceTest {
@@ -55,6 +60,8 @@ class PersonWithSignificantControlServiceTest {
     private static final String REQUEST_ID = "request123";
     private static final String USER_ID = "user123";
     private static final String PSC_ID = PersonWithSignificantControlBuilder.PERSON_WITH_SIGNIFICANT_CONTROL_ID;
+
+    private final PartnershipDto partnershipDto = new PartnershipBuilder().buildDto();
 
     private static final Transaction TRANSACTION = new TransactionBuilder().withKindAndUri(
                     FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL,
@@ -82,7 +89,7 @@ class PersonWithSignificantControlServiceTest {
     private PersonWithSignificantControlValidatorStrategy personWithSignificantControlValidatorStrategy;
 
     @Mock
-    private PartnershipService partnershipService;
+    private PersonWithSignificantControlValidationStatus personWithSignificantControlValidationStatus;
 
     @Captor
     private ArgumentCaptor<PersonWithSignificantControlDao> pscDaoArgumentCaptor;
@@ -129,6 +136,20 @@ class PersonWithSignificantControlServiceTest {
     }
 
     @Test
+    void testCreatePersonWithSignificantControlThrowsWhenHasPersonWithSignificantControlIsFalse() {
+        PersonWithSignificantControlDto dto = new PersonWithSignificantControlBuilder().relevantLegalEntityDto();
+        partnershipDto.getData().setHasPersonWithSignificantControl(false);
+
+        MethodArgumentNotValidException exception = assertThrows(MethodArgumentNotValidException.class,
+                () -> personWithSignificantControlService.createPersonWithSignificantControl(
+                new PersonWithSignificantControlCreateContext(TRANSACTION, dto, partnershipDto, REQUEST_ID, USER_ID)));
+
+        assertEquals(PSC_CANNOT_BE_ADDED_WHEN_HAS_PSC_FALSE_ERROR,
+                exception.getBindingResult().getFieldError("data.hasPersonWithSignificantControl").getDefaultMessage());
+        verifyNoInteractions(repository, transactionService, personWithSignificantControlValidator);
+    }
+
+    @Test
     void testCreatePersonWithSignificantControlReturnsSuccess() throws ServiceException, MethodArgumentNotValidException, NoSuchMethodException {
         var submissionUri = String.format(URL_GET_PERSON_WITH_SIGNIFICANT_CONTROL, TRANSACTION.getId(), PSC_ID);
         PersonWithSignificantControlDto dto =  new PersonWithSignificantControlBuilder().relevantLegalEntityDto();
@@ -138,7 +159,8 @@ class PersonWithSignificantControlServiceTest {
         when(mapper.dtoToDao(dto)).thenReturn(dao);
         when(repository.insert(dao)).thenReturn(dao);
 
-        String submissionId = personWithSignificantControlService.createPersonWithSignificantControl(TRANSACTION, dto, REQUEST_ID, USER_ID);
+        String submissionId = personWithSignificantControlService.createPersonWithSignificantControl(
+                new PersonWithSignificantControlCreateContext(TRANSACTION, dto, partnershipDto, REQUEST_ID, USER_ID));
 
         verify(mapper, times(1)).dtoToDao(dto);
         verify(repository, times(1)).insert(dao);
@@ -175,7 +197,8 @@ class PersonWithSignificantControlServiceTest {
         });
         when(repository.insert(dao)).thenReturn(dao);
 
-        String submissionId = personWithSignificantControlService.createPersonWithSignificantControl(TRANSACTION, dto, REQUEST_ID, USER_ID);
+        String submissionId = personWithSignificantControlService.createPersonWithSignificantControl(
+                new PersonWithSignificantControlCreateContext(TRANSACTION, dto, partnershipDto, REQUEST_ID, USER_ID));
 
         verify(mapper, times(1)).dtoToDao(dto);
         verify(repository, times(1)).insert(dao);
@@ -207,7 +230,8 @@ class PersonWithSignificantControlServiceTest {
         when(mapper.dtoToDao(dto)).thenReturn(dao);
         when(repository.insert(dao)).thenReturn(dao);
 
-        personWithSignificantControlService.createPersonWithSignificantControl(TRANSACTION, dto, REQUEST_ID, USER_ID);
+        personWithSignificantControlService.createPersonWithSignificantControl(
+                new PersonWithSignificantControlCreateContext(TRANSACTION, dto, partnershipDto, REQUEST_ID, USER_ID));
 
         verify(mapper, times(1)).dtoToDao(dto);
         verify(repository, times(1)).insert(dao);
@@ -347,13 +371,12 @@ class PersonWithSignificantControlServiceTest {
     }
 
     @Test
-    void testDeletePersonWithSignificantControlSuccessAndClearsPartnershipFlag() throws ServiceException {
+    void testDeletePersonWithSignificantControlSuccess() throws ServiceException {
         PersonWithSignificantControlDao existingDao = new PersonWithSignificantControlBuilder().relevantLegalEntityDao();
         var pscUri = String.format(URL_GET_PERSON_WITH_SIGNIFICANT_CONTROL, TRANSACTION.getId(), PSC_ID);
 
         when(repository.findById(PSC_ID)).thenReturn(Optional.of(existingDao));
         when(transactionService.isTransactionLinkedToResource(TRANSACTION, pscUri, FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL)).thenReturn(true);
-        when(repository.countByTransactionId(TRANSACTION.getId())).thenReturn(0L);
 
         personWithSignificantControlService.deletePersonWithSignificantControl(TRANSACTION, PSC_ID, REQUEST_ID);
 
@@ -361,23 +384,15 @@ class PersonWithSignificantControlServiceTest {
         verify(transactionService, times(1)).isTransactionLinkedToResource(TRANSACTION, pscUri, FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL);
         verify(repository, times(1)).deleteById(PSC_ID);
         verify(transactionService, times(1)).deleteTransactionResource(TRANSACTION.getId(), pscUri, REQUEST_ID);
-        verify(partnershipService, times(1)).clearHasPersonWithSignificantControl(TRANSACTION, REQUEST_ID);
     }
 
-    @Test
-    void testDeletePersonWithSignificantControlWhenOthersRemainDoesNotClearPartnershipFlag() throws ServiceException {
-        PersonWithSignificantControlDao existingDao = new PersonWithSignificantControlBuilder().relevantLegalEntityDao();
-        var pscUri = String.format(URL_GET_PERSON_WITH_SIGNIFICANT_CONTROL, TRANSACTION.getId(), PSC_ID);
+    @ParameterizedTest
+    @ValueSource(longs = {0, 1, 2})
+    void testHasPersonsWithSignificantControl(long count) {
+        when(repository.countByTransactionId(TRANSACTION.getId())).thenReturn(count);
 
-        when(repository.findById(PSC_ID)).thenReturn(Optional.of(existingDao));
-        when(transactionService.isTransactionLinkedToResource(TRANSACTION, pscUri, FILING_KIND_PERSON_WITH_SIGNIFICANT_CONTROL)).thenReturn(true);
-        when(repository.countByTransactionId(TRANSACTION.getId())).thenReturn(1L);
-
-        personWithSignificantControlService.deletePersonWithSignificantControl(TRANSACTION, PSC_ID, REQUEST_ID);
-
-        verify(repository, times(1)).deleteById(PSC_ID);
-        verify(transactionService, times(1)).deleteTransactionResource(TRANSACTION.getId(), pscUri, REQUEST_ID);
-        verify(partnershipService, never()).clearHasPersonWithSignificantControl(any(), any());
+        assertEquals(count > 0, personWithSignificantControlService.hasPersonsWithSignificantControl(TRANSACTION));
+        verify(repository).countByTransactionId(TRANSACTION.getId());
     }
 
     @Test
@@ -419,11 +434,13 @@ class PersonWithSignificantControlServiceTest {
 
         when(mapper.daoToDto(personWithSignificantControlDao1)).thenReturn(personWithSignificantControlDto1);
         when(mapper.daoToDto(personWithSignificantControlDao2)).thenReturn(personWithSignificantControlDto2);
-        when(personWithSignificantControlValidator.getValidatorByType(any(PersonWithSignificantControlType.class))).thenReturn(personWithSignificantControlValidatorStrategy);
+        when(personWithSignificantControlValidationStatus.validate(any(PersonWithSignificantControlDto.class))).thenReturn(List.of());
 
         List<PersonWithSignificantControlDto> personWithSignificantControlDtoList = personWithSignificantControlService.getPersonWithSignificantControlList(TRANSACTION);
 
-        assertThat(personWithSignificantControlDtoList).containsExactly(personWithSignificantControlDto1, personWithSignificantControlDto2);
+        assertThat(personWithSignificantControlDtoList)
+                .containsExactly(personWithSignificantControlDto1, personWithSignificantControlDto2)
+                .allMatch(dto -> dto.getData().isCompleted());
     }
 
     @Test
@@ -475,7 +492,8 @@ class PersonWithSignificantControlServiceTest {
             doThrow(new ServiceException("Transaction update failed"))
                     .when(transactionService).updateTransactionWithLinksForResource(any(), any(), any(), any());
 
-            assertThatThrownBy(() -> personWithSignificantControlService.createPersonWithSignificantControl(TRANSACTION, dto, REQUEST_ID, USER_ID))
+            assertThatThrownBy(() -> personWithSignificantControlService.createPersonWithSignificantControl(
+                new PersonWithSignificantControlCreateContext(TRANSACTION, dto, partnershipDto, REQUEST_ID, USER_ID)))
                     .isInstanceOf(ServiceException.class)
                     .hasMessageContaining("Transaction update failed");
 
@@ -491,7 +509,8 @@ class PersonWithSignificantControlServiceTest {
             when(mapper.dtoToDao(dto)).thenReturn(dao);
             when(repository.insert(dao)).thenReturn(dao);
 
-            personWithSignificantControlService.createPersonWithSignificantControl(TRANSACTION, dto, REQUEST_ID, USER_ID);
+            personWithSignificantControlService.createPersonWithSignificantControl(
+                new PersonWithSignificantControlCreateContext(TRANSACTION, dto, partnershipDto, REQUEST_ID, USER_ID));
 
             verify(repository, never()).deleteById(PSC_ID);
         }

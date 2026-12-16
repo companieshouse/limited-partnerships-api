@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import uk.gov.companieshouse.api.model.transaction.Transaction;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ResourceNotFoundException;
 import uk.gov.companieshouse.limitedpartnershipsapi.exception.ServiceException;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
+import uk.gov.companieshouse.limitedpartnershipsapi.partnership.dto.PartnershipDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDataDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlDto;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.dto.PersonWithSignificantControlSubmissionCreatedResponseDto;
@@ -38,10 +40,16 @@ import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_P
 public class PersonWithSignificantControlController {
 
     private final PersonWithSignificantControlService personWithSignificantControlService;
+    private final PartnershipService partnershipService;
+    private final PersonWithSignificantControlDeletionService personWithSignificantControlDeletionService;
 
     @Autowired
-    public PersonWithSignificantControlController(PersonWithSignificantControlService personWithSignificantControlService) {
+    public PersonWithSignificantControlController(PersonWithSignificantControlService personWithSignificantControlService,
+                                                  PartnershipService partnershipService,
+                                                  PersonWithSignificantControlDeletionService personWithSignificantControlDeletionService) {
         this.personWithSignificantControlService = personWithSignificantControlService;
+        this.partnershipService = partnershipService;
+        this.personWithSignificantControlDeletionService = personWithSignificantControlDeletionService;
     }
 
     @GetMapping("/person-with-significant-control/{" + URL_PARAM_PERSON_WITH_SIGNIFICANT_CONTROL_ID + "}")
@@ -82,7 +90,9 @@ public class PersonWithSignificantControlController {
         logMap.put(URL_PARAM_TRANSACTION_ID, transactionId);
         ApiLogger.infoContext(requestId, "Create a person with significant control", logMap);
         try {
-            String pscId = personWithSignificantControlService.createPersonWithSignificantControl(transaction, personWithSignificantControlDto, requestId, userId);
+            PartnershipDto partnershipDto = partnershipService.getLimitedPartnership(transaction);
+            String pscId = personWithSignificantControlService.createPersonWithSignificantControl(
+                    new PersonWithSignificantControlCreateContext(transaction, personWithSignificantControlDto, partnershipDto, requestId, userId));
             var location = URI.create(String.format(URL_GET_PERSON_WITH_SIGNIFICANT_CONTROL, transactionId, pscId));
             var response = new PersonWithSignificantControlSubmissionCreatedResponseDto(pscId);
             return ResponseEntity.created(location).body(response);
@@ -124,7 +134,7 @@ public class PersonWithSignificantControlController {
 
         ApiLogger.infoContext(requestId, "Delete a person with significant control", logMap);
 
-        personWithSignificantControlService.deletePersonWithSignificantControl(transaction, personWithSignificantControlId, requestId);
+        personWithSignificantControlDeletionService.deletePersonWithSignificantControl(transaction, personWithSignificantControlId, requestId);
 
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }

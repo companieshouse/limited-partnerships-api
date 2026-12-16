@@ -46,6 +46,41 @@ class PartnershipServiceValidateTest {
     private PartnershipRepository repository;
 
     @ParameterizedTest
+    @EnumSource(value = PartnershipType.class, names = {"LP", "PFLP"})
+    void shouldOnlyReturnCannotHavePscErrorWhenHasPscIsFalseForNonScottishTypes(PartnershipType partnershipType) throws ServiceException {
+        // given
+        PartnershipDao limitedPartnershipSubmissionDao = createDao(partnershipType);
+        setupPartnershipTypeSpecificFields(limitedPartnershipSubmissionDao, partnershipType);
+        limitedPartnershipSubmissionDao.getData().setHasPersonWithSignificantControl(false);
+
+        when(repository.findByTransactionId(transaction.getId())).thenReturn(List.of(limitedPartnershipSubmissionDao));
+
+        // when
+        List<ValidationStatusError> results = service.validateStatus(transaction);
+
+        // then
+        checkForError(results, "This type of partnership can not have a person with significant control", "data.hasPersonWithSignificantControl");
+        assertEquals(1, results.size());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = PartnershipType.class, names = {"SLP", "SPFLP"})
+    void shouldNotReturnErrorWhenHasPscIsTrue(PartnershipType partnershipType) throws ServiceException {
+        // given
+        PartnershipDao limitedPartnershipSubmissionDao = createDao(partnershipType);
+        setupPartnershipTypeSpecificFields(limitedPartnershipSubmissionDao, partnershipType);
+        limitedPartnershipSubmissionDao.getData().setHasPersonWithSignificantControl(true);
+
+        when(repository.findByTransactionId(transaction.getId())).thenReturn(List.of(limitedPartnershipSubmissionDao));
+
+        // when
+        List<ValidationStatusError> results = service.validateStatus(transaction);
+
+        // then
+        assertEquals(0, results.size());
+    }
+
+    @ParameterizedTest
     @EnumSource(value = PartnershipType.class, names = {"UNKNOWN"}, mode = EnumSource.Mode.EXCLUDE)
     void shouldReturnNoErrorsWhenPartnershipDataIsValid(PartnershipType type) throws ServiceException {
         // given

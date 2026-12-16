@@ -39,7 +39,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static uk.gov.companieshouse.limitedpartnershipsapi.shared.FilingMode.REGISTRATION;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.FILING_KIND_LIMITED_PARTNERSHIP;
 import static uk.gov.companieshouse.limitedpartnershipsapi.utils.Constants.URL_GET_PARTNERSHIP;
 
@@ -274,7 +273,7 @@ class PartnershipServiceTest {
 
         when(transactionService.doesTransactionHaveALimitedPartnership(transaction, FILING_KIND_LIMITED_PARTNERSHIP)).thenReturn(true);
         when(repository.findByTransactionId(TRANSACTION_ID)).thenReturn(List.of(limitedPartnershipSubmissionDao));
-        when(limitedPartnershipValidationStatus.validate(limitedPartnershipSubmissionDto, REGISTRATION)).thenReturn(new ArrayList<>());
+        when(limitedPartnershipValidationStatus.validate(limitedPartnershipSubmissionDto, transaction)).thenReturn(new ArrayList<>());
 
         // when
         List<ValidationStatusError> results = service.validateStatus(transaction);

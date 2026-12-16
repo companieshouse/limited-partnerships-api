@@ -25,6 +25,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipMappe
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipPatchMapperImpl;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipRepository;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CompanyService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.TransactionService;
@@ -73,6 +74,9 @@ class IncorporationControllerUpdateTest {
 
     @MockitoBean
     PartnershipRepository partnershipRepository;
+
+    @MockitoBean
+    PersonWithSignificantControlService personWithSignificantControlService;
 
     @MockitoBean
     private TransactionService transactionService;

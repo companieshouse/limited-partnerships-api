@@ -25,6 +25,7 @@ import uk.gov.companieshouse.limitedpartnershipsapi.interceptor.CustomUserAuthen
 import uk.gov.companieshouse.limitedpartnershipsapi.interceptor.LoggingInterceptor;
 import uk.gov.companieshouse.limitedpartnershipsapi.limitedpartner.LimitedPartnerService;
 import uk.gov.companieshouse.limitedpartnershipsapi.partnership.PartnershipService;
+import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlDeletionService;
 import uk.gov.companieshouse.limitedpartnershipsapi.personwithsignificantcontrol.PersonWithSignificantControlService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.CostsService;
 import uk.gov.companieshouse.limitedpartnershipsapi.shared.service.TransactionService;
@@ -78,6 +79,9 @@ class ControllerEndpointInterceptorTest {
 
     @MockitoBean
     private PersonWithSignificantControlService personWithSignificantControlService;
+
+    @MockitoBean
+    private PersonWithSignificantControlDeletionService personWithSignificantControlDeletionService;
 
     @MockitoBean
     private TransactionService transactionService;
