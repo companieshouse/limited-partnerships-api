@@ -271,6 +271,13 @@ public class FilingsService {
                     appointmentFullRecordAPI.getDateOfBirth().getDay()));
         } else {
             appointmentPreviousDetails.setLegalEntityName(appointmentFullRecordAPI.getName());
+
+            // Allows the chips filing consumer to send empty values to CHIPS if the partner is no longer entered on a register
+            var identification = appointmentFullRecordAPI.getIdentification();
+            if (identification != null) {
+                appointmentPreviousDetails.setLegalEntityRegisterName(identification.getPlaceRegistered());
+                appointmentPreviousDetails.setRegisteredCompanyNumber(identification.getRegistrationNumber());
+            }
         }
 
         partnerDataDto.setAppointmentPreviousDetails(appointmentPreviousDetails);
